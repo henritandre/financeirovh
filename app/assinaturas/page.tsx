@@ -6,6 +6,7 @@ import { supabase } from "../../lib/supabase";
 import { useRouter } from "next/navigation";
 import { useTheme } from "../ThemeContext";
 import { Barras } from "../insights/charts";
+import { buscarTodas } from "../../lib/buscarTodas";
 
 const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const DIAS_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -177,7 +178,7 @@ export default function AssinaturasPage() {
     }
     const { data: assData } = await supabase.from("assinaturas").select("*, categorias(nome), contas(nome, tipo, autor_nome)").order("arquivada", { ascending: true }).order("nome", { ascending: true });
     if (assData) setAssinaturas(assData);
-    const { data: lancData } = await supabase.from("transacoes").select("id, assinatura_id, valor, data, descricao").not("assinatura_id", "is", null).order("data", { ascending: true });
+    const { data: lancData } = await buscarTodas(() => supabase.from("transacoes").select("id, assinatura_id, valor, data, descricao").not("assinatura_id", "is", null).order("data", { ascending: true }).order("id"));
     if (lancData) setLancamentos(lancData);
     const { data: catsData } = await supabase.from("categorias").select("*").eq("tipo", "despesa").order("nome", { ascending: true });
     if (catsData) setCategorias(catsData);

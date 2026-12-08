@@ -6,6 +6,7 @@ import { supabase } from "../../lib/supabase";
 import { useRouter } from "next/navigation";
 import { useTheme } from "../ThemeContext";
 import { Barras } from "../insights/charts";
+import { buscarTodas } from "../../lib/buscarTodas";
 
 const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
@@ -90,11 +91,11 @@ export default function ContasFixasPage() {
     if (ocsData) setOcorrencias(ocsData);
     const { data: catsData } = await supabase.from("categorias").select("*").eq("tipo", "despesa").order("nome", { ascending: true });
     if (catsData) setCategorias(catsData);
-    const { data: transData } = await supabase.from("transacoes").select("categoria_id, valor, data").eq("tipo", "despesa");
+    const { data: transData } = await buscarTodas(() => supabase.from("transacoes").select("categoria_id, valor, data").eq("tipo", "despesa").order("id"));
     if (transData) setTransacoesDespesa(transData);
     const { data: cartoesData } = await supabase.from("contas").select("id, nome, autor_nome, ativo").eq("tipo", "credito");
     if (cartoesData) setCartoesCredito(cartoesData);
-    const { data: transfData } = await supabase.from("transacoes").select("conta_destino_id, valor, data").eq("tipo", "transferencia").not("conta_destino_id", "is", null);
+    const { data: transfData } = await buscarTodas(() => supabase.from("transacoes").select("conta_destino_id, valor, data").eq("tipo", "transferencia").not("conta_destino_id", "is", null).order("id"));
     if (transfData) setTransferenciasCartao(transfData);
     setLoading(false);
   };

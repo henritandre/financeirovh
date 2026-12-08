@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "../ThemeContext";
 import { GaugeSaude, Linhas, Barras, Donut, FlipCard } from "./charts";
 import { calcularInsights, PALETA, type Metrica } from "../../lib/insights";
+import { buscarTodas } from "../../lib/buscarTodas";
 
 function IconeInfo() {
   return <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>;
@@ -58,7 +59,7 @@ export default function InsightsPage() {
       perfisData.forEach((p) => { if (p.username && p.avatar_url) mapa[p.username] = p.avatar_url; });
       setMapPerfis(mapa);
     }
-    const { data: historico } = await supabase.from("transacoes").select("*, categorias(nome), conta_origem:contas!conta_id(nome, tipo, autor_nome)").order("data", { ascending: false });
+    const { data: historico } = await buscarTodas(() => supabase.from("transacoes").select("*, categorias(nome), conta_origem:contas!conta_id(nome, tipo, autor_nome)").order("data", { ascending: false }).order("id"));
     const { data: contasData } = await supabase.from("contas").select("*").order("nome");
     const { data: fixasData } = await supabase.from("contas_fixas").select("*, categorias(nome)").order("nome");
     const { data: catsData } = await supabase.from("categorias").select("id, nome, tipo");
