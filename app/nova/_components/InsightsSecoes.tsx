@@ -56,7 +56,7 @@ export function CartaoGrafico({ titulo, sub, explicacao, children, largo = false
   );
 }
 
-function Legenda({ itens }: { itens: { nome: string; cor: string; tracejada?: boolean }[] }) {
+export function Legenda({ itens }: { itens: { nome: string; cor: string; tracejada?: boolean }[] }) {
   return (
     <div className="flex flex-wrap gap-x-4 gap-y-1 mb-3">
       {itens.map((it) => (

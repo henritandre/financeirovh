@@ -1,0 +1,78 @@
+  const caixinhasVisiveis = caixinhas.filter((c) => usuariosSelecionados.includes(c.autor_nome || "Usuário"));
+  const caixinhasFiltradas = caixinhasVisiveis.filter((c) => (aba === "arquivadas" ? c.ativo === false : c.ativo !== false));
+  const totalInvestido = caixinhasVisiveis.filter((c) => c.ativo !== false).reduce((acc, c) => acc + Number(c.saldo), 0);
+  const qtdArquivadas = caixinhasVisiveis.filter((c) => c.ativo === false).length;
+  const saldoArquivadas = caixinhasVisiveis.filter((c) => c.ativo === false).reduce((acc, c) => acc + Number(c.saldo), 0);
+
+  // ==========================================================================
+  // EVOLUÇÃO DO PATRIMÔNIO
+  // O saldo de cada caixinha é reconstruído a partir do histórico:
+  //   aporte = entra · resgate = sai · rendimento = variação (pode ser negativa,
+  //   é assim que a liquidação de saldo residual também é registrada).
+  // Assim: patrimônio = aportes líquidos + rendimentos acumulados.
+  // ==========================================================================
+  const idsVisiveis = new Set(caixinhasVisiveis.map((c) => c.id));
+  const historicoVisivel = historico.filter((h) => idsVisiveis.has(h.caixinha_id));
+  const delta = (h: any) => (h.tipo === "resgate" ? -Number(h.valor) : Number(h.valor));
+
+  const mesesEvolucao = (() => {
+    if (historicoVisivel.length === 0) return [] as { ano: number; mes: number }[];
+    const tempos = historicoVisivel.map((h) => new Date(h.data + "T00:00:00").getTime());
+    const inicio = new Date(Math.min(...tempos));
+    const hojeD = new Date();
+    const lista: { ano: number; mes: number }[] = [];
+    let cur = new Date(inicio.getFullYear(), inicio.getMonth(), 1);
+    const fim = new Date(hojeD.getFullYear(), hojeD.getMonth(), 1);
+    while (cur <= fim && lista.length < 60) {
+      lista.push({ ano: cur.getFullYear(), mes: cur.getMonth() });
+      cur = new Date(cur.getFullYear(), cur.getMonth() + 1, 1);
+    }
+    return lista;
+  })();
+
+  const labelsEvolucao = mesesEvolucao.map((m) => `${MESES_CURTOS[m.mes]}/${String(m.ano).slice(-2)}`);
+
+  // Acumulado até o fim de cada mês, com um filtro opcional (por caixinha/tipo).
+  const acumuladoPorMes = (filtro?: (h: any) => boolean) =>
+    mesesEvolucao.map((m) => {
+      const limite = new Date(m.ano, m.mes + 1, 0, 23, 59, 59).getTime();
+      return historicoVisivel.reduce((acc, h) => {
+        if (filtro && !filtro(h)) return acc;
+        return new Date(h.data + "T00:00:00").getTime() <= limite ? acc + delta(h) : acc;
+      }, 0);
+    });
+
+  const seriePatrimonio = acumuladoPorMes();
+  const serieAportes = acumuladoPorMes((h) => h.tipo !== "rendimento");
+  const serieRendimentos = acumuladoPorMes((h) => h.tipo === "rendimento");
+
+  const totalAportado = serieAportes[serieAportes.length - 1] || 0;
+  const totalRendido = serieRendimentos[serieRendimentos.length - 1] || 0;
+  const patrimonioAtual = seriePatrimonio[seriePatrimonio.length - 1] || 0;
+  const rentabilidade = totalAportado > 0 ? (totalRendido / totalAportado) * 100 : 0;
+  const variacaoMes = seriePatrimonio.length >= 2
+    ? patrimonioAtual - seriePatrimonio[seriePatrimonio.length - 2]
+    : patrimonioAtual;
+
+  // Aportado x rendido de cada caixinha ativa (comparação lado a lado).
+  const porCaixinhaAtiva = caixinhasVisiveis
+    .filter((c) => c.ativo !== false)
+    .map((c) => {
+      const doCard = historicoVisivel.filter((h) => h.caixinha_id === c.id);
+      const aportado = doCard.filter((h) => h.tipo !== "rendimento").reduce((a, h) => a + delta(h), 0);
+      const rendido = doCard.filter((h) => h.tipo === "rendimento").reduce((a, h) => a + delta(h), 0);
+      return { nome: c.nome, aportado, rendido, total: aportado + rendido };
+    })
+    .filter((c) => Math.abs(c.total) > 0.005 || Math.abs(c.rendido) > 0.005)
+    .sort((a, b) => b.total - a.total);
+
+  // Uma linha por caixinha (as maiores primeiro, para a legenda não explodir).
+  const seriesPorCaixinha = [...caixinhasVisiveis]
+    .sort((a, b) => Number(b.saldo) - Number(a.saldo))
+    .slice(0, 6)
+    .map((c, i) => ({
+      nome: c.nome,
+      cor: PALETA.categorias[i % PALETA.categorias.length],
+      valores: acumuladoPorMes((h) => h.caixinha_id === c.id),
+    }));
+

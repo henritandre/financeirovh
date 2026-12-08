@@ -82,3 +82,5 @@ function LinhaExtrato({ t, primeira, onAbrir, foto }: { t: Transacao; primeira: 
 
 
 
+
+export { LinhaExtrato };

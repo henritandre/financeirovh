@@ -30,6 +30,7 @@ export default function ParametrosPage() {
   const [qtdFaturasVisiveis, setQtdFaturasVisiveis] = useState(3);
   const [qtdFaturasHistorico, setQtdFaturasHistorico] = useState(5);
   const [apenasCartoesComFatura, setApenasCartoesComFatura] = useState(true);
+  const [parcelamentosApenasAbertos, setParcelamentosApenasAbertos] = useState(false);
   const [insightsQtdCategorias, setInsightsQtdCategorias] = useState(5);
   const [insightsExpandirResto, setInsightsExpandirResto] = useState(true);
   const [insightsQtdTop, setInsightsQtdTop] = useState(3);
@@ -63,7 +64,7 @@ export default function ParametrosPage() {
         .from("parametros")
         .select("chave, valor")
         .eq("user_id", uid)
-        .in("chave", ["notificar_rendimento", "dias_alerta_rendimento", "qtd_faturas_visiveis", "qtd_faturas_historico", "cartoes_apenas_com_fatura", "insights_qtd_categorias", "insights_expandir_resto", "insights_qtd_top", "banco_evolucao_dias", "banco_lancamentos_qtd"]);
+        .in("chave", ["notificar_rendimento", "dias_alerta_rendimento", "qtd_faturas_visiveis", "qtd_faturas_historico", "cartoes_apenas_com_fatura", "insights_qtd_categorias", "insights_expandir_resto", "insights_qtd_top", "banco_evolucao_dias", "banco_lancamentos_qtd", "parcelamentos_apenas_abertos"]);
 
       if (error) {
         showIsland("Erro ao carregar configurações", "error", "🛑");
@@ -79,6 +80,7 @@ export default function ParametrosPage() {
           if (p.chave === "insights_qtd_top") setInsightsQtdTop(Number(p.valor));
           if (p.chave === "banco_evolucao_dias") setBancoEvolucaoDias(Number(p.valor));
           if (p.chave === "banco_lancamentos_qtd") setBancoLancamentosQtd(Number(p.valor));
+          if (p.chave === "parcelamentos_apenas_abertos") setParcelamentosApenasAbertos(p.valor === true || p.valor === "true");
         });
       }
       setIsLoading(false);
@@ -139,7 +141,8 @@ export default function ParametrosPage() {
       { user_id: userId, chave: "insights_expandir_resto", valor: insightsExpandirResto },
       { user_id: userId, chave: "insights_qtd_top", valor: insightsQtdTop },
       { user_id: userId, chave: "banco_evolucao_dias", valor: bancoEvolucaoDias },
-      { user_id: userId, chave: "banco_lancamentos_qtd", valor: bancoLancamentosQtd }
+      { user_id: userId, chave: "banco_lancamentos_qtd", valor: bancoLancamentosQtd },
+      { user_id: userId, chave: "parcelamentos_apenas_abertos", valor: parcelamentosApenasAbertos }
     ];
 
     // O upsert insere se não existir ou atualiza se já existir a chave para este usuário
@@ -233,7 +236,7 @@ export default function ParametrosPage() {
                   <div>
                     <h4 className="text-base font-bold text-gray-900 dark:text-gray-100">Versão da interface</h4>
                     <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">
-                      A UI Nova está em construção. Hoje o Dashboard, a Insights e a Gestão bancária estão disponíveis nela; as demais telas continuam abrindo na versão Clássica.
+                      A UI Nova está em construção. Hoje o Dashboard, a Insights, a Gestão de patrimônio e a Gestão bancária estão disponíveis nela; as demais telas continuam abrindo na versão Clássica.
                     </p>
                   </div>
                   <div className="flex shrink-0 rounded-full border border-gray-200 dark:border-gray-700 p-1 bg-gray-50 dark:bg-gray-900/40">
@@ -396,6 +399,23 @@ export default function ParametrosPage() {
                     >
                       <span className="sr-only">Visualizar apenas cartões com fatura</span>
                       <span className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${apenasCartoesComFatura ? 'translate-x-5' : 'translate-x-0'}`} />
+                    </button>
+                  </div>
+
+                  <div className="mt-4 bg-purple-50/50 dark:bg-purple-900/10 p-5 rounded-2xl border border-purple-100 dark:border-purple-900/50 flex items-start justify-between gap-4">
+                    <div>
+                      <p className="block text-sm font-bold text-purple-900 dark:text-purple-300 mb-1">Mostrar apenas parcelamentos em aberto</p>
+                      <p className="text-xs font-medium text-purple-700/70 dark:text-purple-400/70">Na aba Parcelamentos do Dashboard (Clássica e Nova), esconde os parcelamentos que já não têm parcela deste mês em diante.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setParcelamentosApenasAbertos(!parcelamentosApenasAbertos)}
+                      className={`relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-purple-600 focus:ring-offset-2 ${parcelamentosApenasAbertos ? 'bg-purple-600' : 'bg-gray-300 dark:bg-gray-600'}`}
+                      role="switch"
+                      aria-checked={parcelamentosApenasAbertos}
+                    >
+                      <span className="sr-only">Mostrar apenas parcelamentos em aberto</span>
+                      <span className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${parcelamentosApenasAbertos ? 'translate-x-5' : 'translate-x-0'}`} />
                     </button>
                   </div>
                 </div>

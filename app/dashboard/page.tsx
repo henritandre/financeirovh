@@ -8,6 +8,8 @@ import { identidadeBanco } from "../nova/_lib/identidadeBanco";
 import { DetalheBancoClassico } from "./DetalheBancoClassico";
 import { FaturasClassico } from "./FaturasClassico";
 import { calcularFaturas } from "../../lib/faturas";
+import { filtrarAbertos, inicioDoMes, lerApenasAbertos } from "../../lib/parcelamentos";
+import { filtrarPorBusca } from "../../lib/buscaLancamentos";
 
 import { calcularSaldo, centavos } from "../../lib/saldo";
 
@@ -135,6 +137,9 @@ export default function DashboardPage() {
   const [cartoesExpandidos, setCartoesExpandidos] = useState<Record<string, boolean>>({});
   const [buscaParcelamento, setBuscaParcelamento] = useState("");
   const [grupoExpandidoId, setGrupoExpandidoId] = useState<string | null>(null);
+  const [parcelamentosApenasAbertos, setParcelamentosApenasAbertos] = useState(false);
+  const [buscaLancamento, setBuscaLancamento] = useState("");
+  const [buscaLancamentoAberta, setBuscaLancamentoAberta] = useState(false);
 
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
@@ -272,10 +277,11 @@ export default function DashboardPage() {
         const { data: paramFaturas } = await supabase.from("parametros").select("valor").eq("user_id", user.id).eq("chave", "qtd_faturas_visiveis").maybeSingle();
         if (paramFaturas?.valor) setQtdFaturasVisiveis(Number(paramFaturas.valor));
 
-        const { data: paramsFaturasNovos } = await supabase.from("parametros").select("chave, valor").eq("user_id", user.id).in("chave", ["qtd_faturas_historico", "cartoes_apenas_com_fatura"]);
+        const { data: paramsFaturasNovos } = await supabase.from("parametros").select("chave, valor").eq("user_id", user.id).in("chave", ["qtd_faturas_historico", "cartoes_apenas_com_fatura", "parcelamentos_apenas_abertos"]);
         paramsFaturasNovos?.forEach((p) => {
           if (p.chave === "qtd_faturas_historico" && p.valor) setQtdFaturasHistorico(Number(p.valor));
           if (p.chave === "cartoes_apenas_com_fatura") setApenasCartoesComFatura(p.valor !== false && p.valor !== "false");
+          if (p.chave === "parcelamentos_apenas_abertos") setParcelamentosApenasAbertos(lerApenasAbertos(p.valor));
         });
 
         // Catch-up das assinaturas vencidas: o banco gera de uma vez só
@@ -409,8 +415,8 @@ export default function DashboardPage() {
       return a.nome.localeCompare(b.nome);
     });
 
-  const transacoesFiltradas = transacoes.filter((t) => {
-    const dataOk = t.data >= dataInicio && t.data <= dataFim;
+  // Filtros do Extrato, exceto o período (a busca procura em todos os períodos).
+  const passaFiltrosSemPeriodo = (t: (typeof transacoes)[number]) => {
     const tipoOk = filtroTipo.includes(t.tipo);
     const usuarioOk = t.autor_nome === "Família" || usuariosSelecionados.includes(t.autor_nome || "Usuário");
     
@@ -418,15 +424,20 @@ export default function DashboardPage() {
     const bancoOk = filtroBanco === "" || t.conta_origem?.banco_vinculado?.id === filtroBanco || t.conta_destino?.banco_vinculado?.id === filtroBanco;
     const contaOk = incluirPorForma(t, formasExcluidas, filtroBanco, contas);
 
-    return dataOk && tipoOk && usuarioOk && categoriaOk && bancoOk && contaOk;
-  });
+    return tipoOk && usuarioOk && categoriaOk && bancoOk && contaOk;
+  };
+  const transacoesFiltradas = transacoes.filter((t) => t.data >= dataInicio && t.data <= dataFim && passaFiltrosSemPeriodo(t));
+  const buscandoLancamento = buscaLancamento.trim() !== "";
+  // Lista do Extrato: com busca, procura em todos os períodos; os cards de resumo continuam no período.
+  const transacoesExtrato = buscandoLancamento ? filtrarPorBusca(transacoes.filter(passaFiltrosSemPeriodo), buscaLancamento) : transacoesFiltradas;
+  const fecharBuscaLancamento = () => { setBuscaLancamento(""); setBuscaLancamentoAberta(false); };
 
   // Agrupa lançamentos parcelados (descrição "... (i/N)") pelo criado_em do
   // lote de insert — todas as parcelas de um mesmo parcelamento são
   // gravadas numa única chamada insert, então compartilham o mesmo
   // criado_em. Ignora o filtro de período: um parcelamento pode ter
   // parcelas em meses fora do intervalo selecionado no Extrato.
-  const gruposParcelamento = (() => {
+  const gruposParcelamentoTodos = (() => {
     const regexParcela = /^(.*) \((\d+)\/(\d+)\)$/;
     const grupos: Record<string, Linha> = {};
     transacoes.forEach((t) => {
@@ -456,6 +467,10 @@ export default function DashboardPage() {
       .filter((g: Linha) => !buscaParcelamento || g.descricaoBase.toLowerCase().includes(buscaParcelamento.toLowerCase()))
       .sort((a: Linha, b: Linha) => b.primeiraData.localeCompare(a.primeiraData));
   })();
+
+  // Parâmetro "Mostrar apenas parcelamentos em aberto" (mesma regra de lib/parcelamentos.ts).
+  const inicioMesAtual = inicioDoMes(new Date());
+  const gruposParcelamento = filtrarAbertos(gruposParcelamentoTodos.map((g) => ({ ...g, emAberto: g.itens.some((t: { data: string }) => t.data >= inicioMesAtual) })), parcelamentosApenasAbertos);
 
   const resumoFiltrado = transacoesFiltradas.reduce(
     (acc, t) => {
@@ -1288,8 +1303,38 @@ export default function DashboardPage() {
               {abaExtrato === "parcelamentos" && (
                 <input type="text" value={buscaParcelamento} onChange={(e) => setBuscaParcelamento(e.target.value)} placeholder="Buscar por descrição..." className="w-full sm:w-64 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm font-bold text-gray-700 dark:text-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
               )}
+              {abaExtrato === "extrato" && (
+                buscaLancamentoAberta ? (
+                  <div className="relative w-full sm:w-72 busca-lancamento-entrada">
+                    <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                    <input
+                      type="search"
+                      autoFocus
+                      value={buscaLancamento}
+                      onChange={(e) => setBuscaLancamento(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === "Escape") fecharBuscaLancamento(); }}
+                      onBlur={() => { if (!buscaLancamento.trim()) setBuscaLancamentoAberta(false); }}
+                      placeholder="Descrição, valor, banco ou categoria"
+                      aria-label="Buscar lançamentos"
+                      className="w-full rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 pl-9 pr-8 py-2 text-sm font-bold text-gray-700 dark:text-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition [&::-webkit-search-cancel-button]:hidden"
+                    />
+                    <button type="button" onMouseDown={(e) => e.preventDefault()} onClick={fecharBuscaLancamento} aria-label="Fechar busca" title="Fechar busca" className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 rounded transition-colors">
+                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    </button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setBuscaLancamentoAberta(true)} aria-label="Buscar lançamentos" title="Buscar lançamentos" className="self-end sm:self-auto p-2 text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-lg transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+                  </button>
+                )
+              )}
             </div>
 
+            {abaExtrato === "extrato" && buscandoLancamento && !isLoadingData && (
+              <p className="px-6 py-2 text-xs font-bold text-gray-500 dark:text-gray-400 border-b border-gray-100 dark:border-gray-700">
+                {transacoesExtrato.length === 1 ? "1 lançamento" : `${transacoesExtrato.length} lançamentos`} em todos os períodos, respeitando os demais filtros.
+              </p>
+            )}
             {isLoadingData ? (
               <div className="p-10 flex justify-center"><div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div></div>
             ) : abaExtrato === "parcelamentos" ? (
@@ -1344,13 +1389,13 @@ export default function DashboardPage() {
                   })}
                 </ul>
               )
-            ) : transacoesFiltradas.length === 0 ? (
+            ) : transacoesExtrato.length === 0 ? (
               <div className="p-10 flex flex-col items-center justify-center text-center gap-3">
-                <p className="text-gray-500 dark:text-gray-400 font-bold">Nenhum lançamento encontrado para estes filtros.</p>
+                <p className="text-gray-500 dark:text-gray-400 font-bold">{buscandoLancamento ? `Nenhum lançamento encontrado para "${buscaLancamento.trim()}".` : "Nenhum lançamento encontrado para estes filtros."}</p>
               </div>
             ) : (
               <ul className="divide-y divide-gray-100 dark:divide-gray-700">
-                {transacoesFiltradas.map((t) => {
+                {transacoesExtrato.map((t) => {
                   const isDinOrigem = t.conta_origem?.tipo === "dinheiro";
                   const nomeBancoOrigem = isDinOrigem ? "Dinheiro físico" : t.conta_origem?.banco_vinculado?.banco || "Banco origem";
                   const userOrigem = t.conta_origem?.autor_nome || t.autor_nome;
