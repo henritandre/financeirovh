@@ -387,8 +387,49 @@ html.dark[data-paleta="grafite"] .nova-root { --nova-accent: oklch(55.4% 0.046 2
 .nova-flip-rotor { position: relative; transform-style: preserve-3d; }
 .nova-flip-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .nova-flip-verso { position: absolute; top: 0; left: 0; right: 0; transform: rotateY(180deg); }
-/* Durante o giro o vidro fica opaco: desfoque de fundo em 3D pisca e some no Chrome/Firefox. */
-.nova-flip-ativo .nova-flip-face > * { background: var(--nova-bg-elevated) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+/* Durante o giro o vidro vira uma superfície colorida (o desfoque de fundo pisca em 3D),
+   com um brilho que atravessa o card e um rastro de cor por trás. */
+.nova-flip-ativo .nova-flip-face > * {
+  position: relative;
+  background:
+    linear-gradient(135deg,
+      color-mix(in srgb, var(--nova-accent) 30%, var(--nova-bg-elevated)) 0%,
+      color-mix(in srgb, #ff5fa2 18%, var(--nova-bg-elevated)) 55%,
+      color-mix(in srgb, #3ad0ff 22%, var(--nova-bg-elevated)) 100%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+.nova-flip-ativo .nova-flip-face > *::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg,
+    transparent 25%,
+    color-mix(in srgb, var(--nova-accent) 45%, transparent) 40%,
+    rgba(255, 255, 255, 0.45) 50%,
+    color-mix(in srgb, #ff5fa2 40%, transparent) 60%,
+    transparent 75%);
+  background-size: 300% 100%;
+  animation: nova-flip-brilho 620ms cubic-bezier(0.45, 0, 0.2, 1) both;
+}
+.nova-flip-ativo.nova-flip-volta .nova-flip-face > *::after { animation-direction: reverse; }
+@keyframes nova-flip-brilho {
+  0% { background-position: 100% 0; opacity: 0; }
+  30% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { background-position: 0% 0; opacity: 0; }
+}
+.nova-flip-rastro {
+  position: absolute;
+  inset: 6px;
+  z-index: -1;
+  border-radius: var(--nova-radius-lg);
+  pointer-events: none;
+  background: conic-gradient(from 90deg, var(--nova-accent), #ff5fa2, #ffb347, #3ad0ff, var(--nova-accent));
+  filter: blur(26px);
+  opacity: 0;
+}
 @media (prefers-reduced-motion: reduce) {
   .nova-busca, .nova-expansivel { transition: none; }
 }

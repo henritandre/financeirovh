@@ -45,6 +45,7 @@ export function PainelLancamentos<T extends Lanc>({
   const caixaRef = useRef<HTMLDivElement>(null);
   const rotorRef = useRef<HTMLDivElement>(null);
   const versoRef = useRef<HTMLDivElement>(null);
+  const rastroRef = useRef<HTMLDivElement>(null);
   const virando = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -83,6 +84,17 @@ export function PainelLancamentos<T extends Lanc>({
     // Ida para Parcelamentos: a borda direita vem para frente e cruza para a esquerda. Volta: o contrário.
     const fim = para === "parcelamentos" ? -180 : 180;
     const tempo = { duration: 620, easing: "cubic-bezier(0.45, 0, 0.2, 1)" };
+    // Rastro de cor: um brilho desfocado por trás que acende no meio do giro e fica
+    // para trás do lado de onde a borda veio, girando as cores.
+    const lado = para === "parcelamentos" ? 1 : -1;
+    const rastro = rastroRef.current?.animate(
+      [
+        { opacity: 0, transform: "translateX(0) scale(0.9)", filter: "blur(26px) hue-rotate(0deg)" },
+        { opacity: 0.85, transform: `translateX(${lado * 18}px) scale(1.04)`, filter: "blur(30px) hue-rotate(120deg)", offset: 0.5 },
+        { opacity: 0, transform: `translateX(${lado * 36}px) scale(0.96)`, filter: "blur(36px) hue-rotate(240deg)" },
+      ],
+      { duration: 760, easing: "ease-out" }
+    );
     try {
       await Promise.all([
         rotor.animate([{ transform: "rotateY(0deg)" }, { transform: `rotateY(${fim}deg)` }], { ...tempo, fill: "forwards" }).finished,
@@ -190,7 +202,8 @@ export function PainelLancamentos<T extends Lanc>({
         </div>
       </div>
 
-      <div ref={caixaRef} className={`relative ${destino ? "nova-flip-ativo" : ""}`}>
+      <div ref={caixaRef} className={`relative isolate ${destino ? `nova-flip-ativo ${destino === "lancamentos" ? "nova-flip-volta" : ""}` : ""}`}>
+        <div ref={rastroRef} className="nova-flip-rastro" aria-hidden="true" />
         <div ref={rotorRef} className="nova-flip-rotor">
           <div className="nova-flip-face">
             <Surface className="overflow-hidden">{conteudoDa(face)}</Surface>
