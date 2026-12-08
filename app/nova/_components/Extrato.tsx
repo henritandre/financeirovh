@@ -81,3 +81,5 @@ function LinhaExtrato({ t, primeira, onAbrir, foto }: { t: any; primeira: boolea
 
 
 
+
+export { LinhaExtrato };

@@ -363,3 +363,13 @@ html.dark[data-paleta="grafite"] .nova-root { --nova-accent: oklch(55.4% 0.046 2
   .nova-giroflex { transform: translate(-50%, -50%); }
   .nova-giroflex-luz { box-shadow: 0 0 40px 18px rgba(255, 30, 45, .6); }
 }
+
+/* Busca do Dashboard e linhas expansíveis: abrem animando a altura (0fr → 1fr). */
+.nova-busca, .nova-expansivel { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 260ms cubic-bezier(.2,.7,.3,1), opacity 200ms ease-out; }
+.nova-busca-aberta, .nova-expansivel-aberto { grid-template-rows: 1fr; opacity: 1; }
+.nova-busca-conteudo, .nova-expansivel-conteudo { min-height: 0; overflow: hidden; }
+.nova-busca-conteudo { padding: 2px 2px 0; }
+.nova-flip { will-change: transform; }
+@media (prefers-reduced-motion: reduce) {
+  .nova-busca, .nova-expansivel { transition: none; }
+}
