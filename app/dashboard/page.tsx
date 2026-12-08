@@ -15,6 +15,7 @@ import { useEffect, useState, useRef } from "react";
 import { supabase } from "../../lib/supabase";
 import { useRouter } from "next/navigation";
 import { useTheme } from "../ThemeContext";
+import { buscarTodas } from "../../lib/buscarTodas";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -167,10 +168,10 @@ export default function DashboardPage() {
       setMapPerfis(mapa);
     }
 
-    const { data: historico, error } = await supabase
+    const { data: historico, error } = await buscarTodas(() => supabase
       .from("transacoes")
       .select(`*, categorias(nome), conta_origem:contas!conta_id(*, banco_vinculado:contas_bancarias(*)), conta_destino:contas!conta_destino_id(*, banco_vinculado:contas_bancarias(*))`)
-      .order("data", { ascending: false }).order("criado_em", { ascending: false });
+      .order("data", { ascending: false }).order("criado_em", { ascending: false }).order("id"));
 
     if (error) { showIsland("Erro ao carregar dados.", "error", "⚠️"); }
 
