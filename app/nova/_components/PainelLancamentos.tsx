@@ -6,7 +6,8 @@ import { Surface } from "../_ui/Surface";
 import { LinhaExtrato } from "./Extrato";
 import { brl } from "../_lib/formatar";
 import { prefereMenosMovimento } from "../../ui/spring";
-import { agruparParcelamentos, filtrarAbertos, numeroDaParcela, type GrupoParcelamento } from "../../../lib/parcelamentos";
+import { agruparParcelamentos, filtrarAbertos, lerOrdemDaSessao, numeroDaParcela, ordenarParcelamentos, ORDEM_PADRAO, salvarOrdemNaSessao, type GrupoParcelamento, type OrdemParcelamentos } from "../../../lib/parcelamentos";
+import { BotaoOrdemParcelamentos } from "./OrdemParcelamentos";
 import { casaBuscaGrupo, filtrarPorBusca, type LancamentoBuscavel } from "../../../lib/buscaLancamentos";
 
 type Lanc = LancamentoBuscavel & { id: string; data: string; descricao: string; tipo: string; criado_em?: string | null; autor_nome?: string | null };
@@ -52,7 +53,17 @@ export function PainelLancamentos<T extends Lanc>({
   const buscando = busca.trim() !== "";
 
   const resultados = useMemo(() => (buscando ? filtrarPorBusca(todas, busca) : []), [todas, busca, buscando]);
-  const grupos = useMemo(() => filtrarAbertos(agruparParcelamentos(todas), apenasAbertos), [todas, apenasAbertos]);
+  const [ordem, setOrdem] = useState<OrdemParcelamentos>(ORDEM_PADRAO);
+  // A ordem vem do sessionStorage depois de montar (no servidor não existe).
+  useEffect(() => {
+    const salva = lerOrdemDaSessao();
+    if (salva !== ORDEM_PADRAO) queueMicrotask(() => setOrdem(salva));
+  }, []);
+  const mudarOrdem = (o: OrdemParcelamentos) => {
+    setOrdem(o);
+    salvarOrdemNaSessao(o);
+  };
+  const grupos = useMemo(() => ordenarParcelamentos(filtrarAbertos(agruparParcelamentos(todas), apenasAbertos), ordem), [todas, apenasAbertos, ordem]);
   const gruposVisiveis = useMemo(() => (buscando ? grupos.filter((g) => casaBuscaGrupo(g, busca)) : grupos), [grupos, busca, buscando]);
 
   useEffect(() => {
@@ -87,7 +98,7 @@ export function PainelLancamentos<T extends Lanc>({
     // Rastro de cor: um brilho desfocado por trás que acende no meio do giro e fica
     // para trás do lado de onde a borda veio, girando as cores.
     const lado = para === "parcelamentos" ? 1 : -1;
-    const rastro = rastroRef.current?.animate(
+    rastroRef.current?.animate(
       [
         { opacity: 0, transform: "translateX(0) scale(0.9)", filter: "blur(26px) hue-rotate(0deg)" },
         { opacity: 0.85, transform: `translateX(${lado * 18}px) scale(1.04)`, filter: "blur(30px) hue-rotate(120deg)", offset: 0.5 },
@@ -158,6 +169,7 @@ export function PainelLancamentos<T extends Lanc>({
               <path d="m20 20-3.5-3.5" />
             </svg>
           </button>
+          {faceAlvo === "parcelamentos" && <BotaoOrdemParcelamentos ordem={ordem} aoMudar={mudarOrdem} />}
           <button
             type="button"
             onClick={() => virarPara(face === "lancamentos" ? "parcelamentos" : "lancamentos")}

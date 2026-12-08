@@ -4,6 +4,7 @@ import { useState, useRef } from "react";
 import { supabase } from "../../lib/supabase";
 import { useRouter } from "next/navigation";
 import { useTheme } from "../ThemeContext";
+import { limparOrdemDaSessao } from "../../lib/parcelamentos";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -57,6 +58,8 @@ export default function LoginPage() {
       setTimeout(() => setIsShaking(false), 500);
     } else {
       showIsland("Acesso concedido.", "success", "🔓");
+      // A ordem escolhida para os parcelamentos vale só até o próximo login.
+      limparOrdemDaSessao();
       setTimeout(() => router.push("/dashboard"), 1500);
     }
   };

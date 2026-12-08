@@ -433,3 +433,14 @@ html.dark[data-paleta="grafite"] .nova-root { --nova-accent: oklch(55.4% 0.046 2
 @media (prefers-reduced-motion: reduce) {
   .nova-busca, .nova-expansivel { transition: none; }
 }
+
+/* Menu de ordenação dos parcelamentos: abre pequeno, do canto do botão. */
+.nova-menu-ordem {
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: 30; width: 220px; padding: 6px;
+  border-radius: 14px; background: var(--nova-bg-elevated); border: 1px solid var(--nova-glass-border);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  transform-origin: top right; transform: scale(0.94) translateY(-4px); opacity: 0; visibility: hidden;
+  transition: transform 180ms cubic-bezier(.2,.8,.3,1), opacity 140ms ease-out, visibility 0s linear 180ms;
+}
+.nova-menu-ordem-aberto { transform: none; opacity: 1; visibility: visible; transition-delay: 0s; }
+@media (prefers-reduced-motion: reduce) { .nova-menu-ordem { transition: none; } }
