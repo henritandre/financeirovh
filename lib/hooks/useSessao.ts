@@ -27,7 +27,6 @@ export function useSessao() {
       setAvatarUrl(user.user_metadata?.avatar_url || "");
       setCarregando(false);
     })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   return { userId, email, username, fullName, avatarUrl, carregando };

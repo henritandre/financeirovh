@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import type { Banco, Caixinha, MovimentoCaixinha } from "./tipos";
 
 /**
  * Regras da Gestão de patrimônio (caixinhas), na mesma lógica da tela Clássica
@@ -24,13 +25,13 @@ export const CENTAVO = 0.005;
 export const autorDe = (c: { autor_nome?: string | null }) => c.autor_nome || "Usuário";
 
 /** Pessoas que aparecem no filtro "Visão de": donos de caixinhas e bancos, mais quem está logado. */
-export function usuariosDisponiveis(caixinhas: any[], bancos: any[], euMesmo: string): string[] {
+export function usuariosDisponiveis(caixinhas: Caixinha[], bancos: Banco[], euMesmo: string): string[] {
   const autoresCaixinhas = caixinhas.map((c) => c.autor_nome || "Usuário");
   const autoresBancos = bancos.map((b) => b.autor_nome || "Usuário");
   return Array.from(new Set([...autoresCaixinhas, ...autoresBancos, euMesmo || "Usuário"].filter((n) => n && n !== "Família")));
 }
 
-export function resumoCaixinhas(caixinhasVisiveis: any[]) {
+export function resumoCaixinhas(caixinhasVisiveis: Caixinha[]) {
   const ativas = caixinhasVisiveis.filter((c) => c.ativo !== false);
   const arquivadas = caixinhasVisiveis.filter((c) => c.ativo === false);
   return {
@@ -40,14 +41,14 @@ export function resumoCaixinhas(caixinhasVisiveis: any[]) {
   };
 }
 
-const delta = (h: any) => (h.tipo === "resgate" ? -Number(h.valor) : Number(h.valor));
+const delta = (h: MovimentoCaixinha) => (h.tipo === "resgate" ? -Number(h.valor) : Number(h.valor));
 
 /**
  * Evolução do patrimônio reconstruída a partir do histórico:
  * aporte entra, resgate sai, rendimento é variação (pode ser negativa).
  * Patrimônio = aportes líquidos + rendimentos acumulados.
  */
-export function calcularEvolucao(caixinhasVisiveis: any[], historico: any[], cores: string[], hoje: Date = new Date()) {
+export function calcularEvolucao(caixinhasVisiveis: Caixinha[], historico: MovimentoCaixinha[], cores: string[], hoje: Date = new Date()) {
   const idsVisiveis = new Set(caixinhasVisiveis.map((c) => c.id));
   const historicoVisivel = historico.filter((h) => idsVisiveis.has(h.caixinha_id));
 
@@ -66,7 +67,7 @@ export function calcularEvolucao(caixinhasVisiveis: any[], historico: any[], cor
   const labels = meses.map((m) => `${MESES_CURTOS[m.mes]}/${String(m.ano).slice(-2)}`);
 
   // Acumulado até o fim de cada mês, com um filtro opcional (por caixinha/tipo).
-  const acumuladoPorMes = (filtro?: (h: any) => boolean) =>
+  const acumuladoPorMes = (filtro?: (h: MovimentoCaixinha) => boolean) =>
     meses.map((m) => {
       const limite = new Date(m.ano, m.mes + 1, 0, 23, 59, 59).getTime();
       return historicoVisivel.reduce((acc, h) => {
@@ -170,7 +171,7 @@ export function montarLiquidacao(caixinha: { id: string; saldo: number | string 
 // Banco de dados (mesma sequência de gravações da Clássica)
 // --------------------------------------------------------------------------
 
-const falha = (prefixo: string, error: any) => new Error(prefixo + (error?.message || "erro desconhecido"));
+const falha = (prefixo: string, error: { message?: string } | null) => new Error(prefixo + (error?.message || "erro desconhecido"));
 
 export async function salvarCaixinha(id: string | null, nome: string, bancoId: string, userId: string, username: string) {
   const payload = montarCaixinha(nome.trim(), bancoId, userId, username);
@@ -280,7 +281,7 @@ export async function transferirEntreCaixinhas(
 }
 
 /** Movimentações de uma caixinha, da mais recente para a mais antiga. */
-export function movimentacoesDa(caixinhaId: string, historico: any[]) {
+export function movimentacoesDa(caixinhaId: string, historico: MovimentoCaixinha[]) {
   return historico
     .filter((h) => h.caixinha_id === caixinhaId)
     .map((h) => ({ ...h, efeito: h.tipo === "resgate" ? -Number(h.valor) : Number(h.valor), noExtrato: !!h.transacao_id }))
@@ -301,8 +302,8 @@ export async function transferirParaNovaCaixinha(
   if (error) throw falha("Erro ao criar a caixinha: ", error);
   try {
     await transferirEntreCaixinhas(origem, { id: criada.id, nome: criada.nome, saldo: Number(criada.saldo) || 0 }, valor, data, userId);
-  } catch (e: any) {
-    throw new Error(`A caixinha "${criada.nome}" foi criada, mas a transferência falhou. ${e?.message || ""}`.trim());
+  } catch (e) {
+    throw new Error(`A caixinha "${criada.nome}" foi criada, mas a transferência falhou. ${(e as Error | undefined)?.message || ""}`.trim());
   }
   return criada;
 }

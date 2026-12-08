@@ -245,18 +245,20 @@ export function Barras({ labels, series, empilhado = false, linha }: { labels: s
 export function Donut({ segmentos, centroLabel, centroValor }: { segmentos: { nome: string; valor: number; cor: string }[]; centroLabel: string; centroValor: string }) {
   const total = segmentos.reduce((a, s) => a + Math.max(0, s.valor), 0) || 1;
   const cx = 100, cy = 100, r = 78, sw = 26;
+  const p = (a: number) => [cx + r * Math.cos((a * Math.PI) / 180), cy + r * Math.sin((a * Math.PI) / 180)];
+  // Cada arco começa onde o anterior terminou (a partir do topo, -90°).
+  const arcos: { d: string; frac: number }[] = [];
   let ang = -90;
-  const seg = (valor: number) => {
-    const frac = Math.max(0, valor) / total;
+  for (const s of segmentos) {
+    const frac = Math.max(0, s.valor) / total;
     const a0 = ang; const a1 = ang + frac * 360; ang = a1;
-    const p = (a: number) => [cx + r * Math.cos((a * Math.PI) / 180), cy + r * Math.sin((a * Math.PI) / 180)];
     const [x0, y0] = p(a0); const [x1, y1] = p(a1);
-    return { d: `M ${x0} ${y0} A ${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`, frac };
-  };
+    arcos.push({ d: `M ${x0} ${y0} A ${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${x1} ${y1}`, frac });
+  }
   return (
     <svg viewBox="0 0 200 200" className="w-full max-w-[220px] mx-auto">
       <circle cx={cx} cy={cy} r={r} fill="none" strokeWidth={sw} className="stroke-gray-100 dark:stroke-gray-700/60" />
-      {segmentos.map((s, i) => { const { d, frac } = seg(s.valor); return frac > 0.001 ? <path key={i} d={d} fill="none" strokeWidth={sw} stroke={s.cor}><title>{`${s.nome}: ${brl(s.valor)} (${(frac * 100).toFixed(0)}%)`}</title></path> : null; })}
+      {segmentos.map((s, i) => { const { d, frac } = arcos[i]; return frac > 0.001 ? <path key={i} d={d} fill="none" strokeWidth={sw} stroke={s.cor}><title>{`${s.nome}: ${brl(s.valor)} (${(frac * 100).toFixed(0)}%)`}</title></path> : null; })}
       <text x={cx} y={cy - 4} textAnchor="middle" className="fill-gray-900 dark:fill-gray-50" style={{ fontSize: "22px", fontWeight: 900 }}>{centroValor}</text>
       <text x={cx} y={cy + 14} textAnchor="middle" className="fill-gray-400 dark:fill-gray-500" style={{ fontSize: "9px", fontWeight: 700 }}>{centroLabel.toUpperCase()}</text>
     </svg>

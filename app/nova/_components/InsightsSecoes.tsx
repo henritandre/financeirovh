@@ -7,6 +7,7 @@ import { Secao } from "./Secao";
 import { brl } from "../_lib/formatar";
 import { GaugeSaude, Linhas, Barras, Donut } from "../../insights/charts";
 import { PALETA, type Metrica, type ResultadoInsights } from "../../../lib/insights";
+import type { Transacao } from "../../../lib/tipos";
 
 /* ------------------------------------------------------------------ */
 /* Peças comuns                                                        */
@@ -214,10 +215,10 @@ export function HistoriaInsights({ r }: { r: ResultadoInsights }) {
 /* Fluxo por categoria                                                  */
 /* ------------------------------------------------------------------ */
 
-export type Detalhe = { titulo: string; corHex: string; itens: any[] };
+export type Detalhe = { titulo: string; corHex: string; itens: Transacao[] };
 
 export function CategoriasInsights({ titulo, dados, total, qtdVisiveis, expandirResto, aoAbrir }: {
-  titulo: string; dados: { nome: string; valor: number; itens: any[] }[]; total: number; qtdVisiveis: number; expandirResto: boolean; aoAbrir: (d: Detalhe) => void;
+  titulo: string; dados: { nome: string; valor: number; itens: Transacao[] }[]; total: number; qtdVisiveis: number; expandirResto: boolean; aoAbrir: (d: Detalhe) => void;
 }) {
   const [restoAberto, setRestoAberto] = useState(false);
   const visiveis = dados.slice(0, qtdVisiveis);
@@ -302,7 +303,7 @@ export function ListaDetalhe({ detalhe, aoAbrirLancamento }: { detalhe: Detalhe;
 /* ------------------------------------------------------------------ */
 
 export function PesosPesados({ gastos, qtdInicial, mapPerfis, aoAbrirLancamento }: {
-  gastos: any[]; qtdInicial: number; mapPerfis: Record<string, string>; aoAbrirLancamento: (id: string) => void;
+  gastos: Transacao[]; qtdInicial: number; mapPerfis: Record<string, string>; aoAbrirLancamento: (id: string) => void;
 }) {
   const [qtd, setQtd] = useState(qtdInicial);
   const stepper = (

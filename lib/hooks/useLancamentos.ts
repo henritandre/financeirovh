@@ -1,6 +1,7 @@
 "use client";
 
 import { supabase } from "../supabase";
+import type { Conta, OcorrenciaContaFixa, Transacao } from "../tipos";
 
 export type TipoLancamento = "receita" | "despesa" | "transferencia";
 export type ModoParcelamento = "ultima" | "primeira" | "manual";
@@ -27,7 +28,7 @@ export interface DadosLancamento {
 }
 
 /** Resolve o id de conta interna a partir do banco (ou "dinheiro") escolhido no formulário. */
-export function resolverContaPrincipal(contas: any[], bancoOuDinheiroId: string): string | null {
+export function resolverContaPrincipal(contas: Conta[], bancoOuDinheiroId: string): string | null {
   if (bancoOuDinheiroId === "dinheiro") {
     const din = contas.find((c) => c.tipo === "dinheiro" && c.ativo !== false);
     return din ? din.id : null;
@@ -124,10 +125,10 @@ export async function criarLancamento(dados: DadosLancamento): Promise<string | 
 /** Edita um lançamento existente, registrando o valor anterior em transacoes_atualizadas (auditoria). */
 export async function editarLancamento(
   id: string,
-  anterior: any,
+  anterior: Transacao,
   dados: DadosLancamento,
   motivo: string,
-  ocorrenciaOriginalVinculada?: any | null
+  ocorrenciaOriginalVinculada?: OcorrenciaContaFixa | null
 ): Promise<void> {
   await supabase.from("transacoes_atualizadas").insert([
     {
@@ -181,7 +182,7 @@ export async function buscarMotivosFrequentes(userId: string, tabela: "transacoe
   const { data } = await supabase.from(tabela).select("motivo").eq("user_id", userId).gte(colunaData, trintaDiasAtras.toISOString());
   if (!data || data.length === 0) return [];
   const contagem: Record<string, number> = {};
-  data.forEach((t: any) => {
+  data.forEach((t: Transacao) => {
     contagem[t.motivo] = (contagem[t.motivo] || 0) + 1;
   });
   return Object.entries(contagem)
@@ -191,7 +192,7 @@ export async function buscarMotivosFrequentes(userId: string, tabela: "transacoe
 }
 
 /** Exclui um lançamento, registrando em transacoes_excluidas (auditoria) e liberando a ocorrência de conta fixa vinculada. */
-export async function excluirLancamento(transacao: any, autorNome: string, motivo: string): Promise<void> {
+export async function excluirLancamento(transacao: Transacao, autorNome: string, motivo: string): Promise<void> {
   await supabase.from("transacoes_excluidas").insert([
     {
       transacao_id: transacao.id,

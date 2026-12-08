@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "../ThemeContext";
 import { Barras } from "../insights/charts";
 import { buscarTodas } from "../../lib/buscarTodas";
+import type { Assinatura, Banco, Categoria, Conta, Transacao } from "../../lib/tipos";
 
 const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 const DIAS_SEMANA = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
@@ -23,11 +24,11 @@ export default function AssinaturasPage() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const [assinaturas, setAssinaturas] = useState<any[]>([]);
-  const [lancamentos, setLancamentos] = useState<any[]>([]);
-  const [categorias, setCategorias] = useState<any[]>([]);
-  const [contas, setContas] = useState<any[]>([]);
-  const [bancos, setBancos] = useState<any[]>([]);
+  const [assinaturas, setAssinaturas] = useState<Assinatura[]>([]);
+  const [lancamentos, setLancamentos] = useState<Transacao[]>([]);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [contas, setContas] = useState<Conta[]>([]);
+  const [bancos, setBancos] = useState<Banco[]>([]);
   const [mapPerfis, setMapPerfis] = useState<Record<string, string>>({});
   const [catAssinaturaId, setCatAssinaturaId] = useState<string | null>(null);
 
@@ -71,8 +72,8 @@ export default function AssinaturasPage() {
 
   const [confirmacao, setConfirmacao] = useState<{ mensagem: string; onConfirmar: () => void } | null>(null);
 
-  const [reativacaoAlvo, setReativacaoAlvo] = useState<any | null>(null);
-  const [jaLancadoEsteMes, setJaLancadoEsteMes] = useState<any | null>(null);
+  const [reativacaoAlvo, setReativacaoAlvo] = useState<Assinatura | null>(null);
+  const [jaLancadoEsteMes, setJaLancadoEsteMes] = useState<Transacao | null>(null);
   const [lancarAoReativar, setLancarAoReativar] = useState(false);
 
   const getDataLocal = (d: Date) => {
@@ -125,14 +126,14 @@ export default function AssinaturasPage() {
     return nomes[n] || `A cada ${n} meses`;
   };
 
-  const getContaAvatar = (c: any) => {
+  const getContaAvatar = (c: Conta) => {
     const foto = mapPerfis[c.autor_nome];
     if (c.tipo === "dinheiro") return { photo: null, char: "💵", bg: "bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400" };
     if (c.tipo === "credito") return { photo: foto, char: c.autor_nome?.charAt(0).toUpperCase() || "C", bg: "bg-purple-100 dark:bg-purple-900/40 text-purple-700 dark:text-purple-400" };
     return { photo: foto, char: c.autor_nome?.charAt(0).toUpperCase() || "B", bg: "bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-400" };
   };
 
-  const getContaSubtitle = (c: any) => {
+  const getContaSubtitle = (c: Conta) => {
     if (c.tipo === "dinheiro") return "Na Carteira / Cofre";
     if (c.tipo === "corrente" && c.subtipo === "pix") return `PIX: ${c.chave_pix}`;
     if (c.tipo === "credito" || (c.tipo === "corrente" && c.subtipo === "debito")) return `FINAL ${c.ultimos_digitos || "----"}`;
@@ -217,7 +218,7 @@ export default function AssinaturasPage() {
     setIsModalOpen(true);
   };
 
-  const abrirModalEditar = (a: any) => {
+  const abrirModalEditar = (a: Assinatura) => {
     setEditandoId(a.id); setNome(a.nome); setCategoriaId(a.categoria_id); setValor(String(a.valor).replace(".", ","));
     setRecorrencia(a.recorrencia); setDiaCobranca(String(a.dia_cobranca)); setMesCobranca(a.mes_cobranca || 1);
     setIntervaloMeses(String(a.intervalo_meses || 1)); setFormaPagtoId(a.conta_id);
@@ -273,7 +274,7 @@ export default function AssinaturasPage() {
     carregarDados();
   };
 
-  const pausarAssinatura = (a: any) => {
+  const pausarAssinatura = (a: Assinatura) => {
     setConfirmacao({
       mensagem: `Pausar "${a.nome}"? Nenhum lançamento novo será gerado enquanto estiver pausada.`,
       onConfirmar: async () => {
@@ -285,7 +286,7 @@ export default function AssinaturasPage() {
     });
   };
 
-  const abrirReativacao = (a: any) => {
+  const abrirReativacao = (a: Assinatura) => {
     const hoje = new Date();
     const jaLancado = lancamentos.find((l) => {
       if (l.assinatura_id !== a.id) return false;
@@ -321,7 +322,7 @@ export default function AssinaturasPage() {
   // Agrupa os lançamentos gerados por mês (gráfico de evolução do card)
   const lancamentosDaAssinatura = (assinaturaId: string) => lancamentos.filter((l) => l.assinatura_id === assinaturaId);
 
-  const agregarPorMes = (itens: any[]) => {
+  const agregarPorMes = (itens: Transacao[]) => {
     const mapa: Record<string, number> = {};
     itens.forEach((t) => {
       const [ano, mes] = t.data.split("-").map(Number);
@@ -336,14 +337,14 @@ export default function AssinaturasPage() {
       .sort((a, b) => a.competencia_ano - b.competencia_ano || a.competencia_mes - b.competencia_mes);
   };
 
-  const custoAnualEstimado = (a: any) => {
+  const custoAnualEstimado = (a: Assinatura) => {
     const v = Number(a.valor);
     if (a.recorrencia === "semanal") return v * 52;
     if (a.recorrencia === "mensal") return v * (12 / (a.intervalo_meses || 1));
     return v;
   };
 
-  const labelRecorrencia = (a: any) => {
+  const labelRecorrencia = (a: Assinatura) => {
     if (a.recorrencia === "semanal") return `Semanal · ${DIAS_SEMANA[a.dia_cobranca]}`;
     if (a.recorrencia === "mensal") return `${labelIntervaloMeses(a.intervalo_meses || 1)} · dia ${a.dia_cobranca}`;
     return `Anual · ${String(a.dia_cobranca).padStart(2, "0")}/${String(a.mes_cobranca).padStart(2, "0")}`;
@@ -724,7 +725,7 @@ export default function AssinaturasPage() {
                 </div>
 
                 <p className="text-[11px] font-bold text-gray-400 dark:text-gray-500">
-                  O lançamento entra automaticamente no Dashboard com a categoria "Assinaturas" na data da cobrança. A categoria escolhida acima aparece só nesta tela.
+                  O lançamento entra automaticamente no Dashboard com a categoria &quot;Assinaturas&quot; na data da cobrança. A categoria escolhida acima aparece só nesta tela.
                 </p>
 
                 {!editandoId && (
@@ -762,12 +763,12 @@ export default function AssinaturasPage() {
           <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
             <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setReativacaoAlvo(null)}></div>
             <div className="relative bg-white dark:bg-gray-800 rounded-2xl shadow-2xl w-full max-w-sm p-6 border border-gray-100 dark:border-gray-700 animate-in zoom-in-95 duration-200">
-              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1">Reativar "{reativacaoAlvo.nome}"?</h3>
+              <h3 className="text-base font-semibold text-gray-900 dark:text-gray-100 mb-1">Reativar &quot;{reativacaoAlvo.nome}&quot;?</h3>
               <p className="text-xs font-bold text-gray-500 dark:text-gray-400 mb-4">As cobranças voltam a ser geradas a partir da próxima data, sem retroativos do período pausado.</p>
 
               {jaLancadoEsteMes ? (
                 <div className="bg-blue-50/50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/50 rounded-xl p-3 mb-5">
-                  <p className="text-xs font-bold text-blue-800 dark:text-blue-400">Já existe um lançamento de "{reativacaoAlvo.nome}" em {formatarDataBR(jaLancadoEsteMes.data)} (R$ {Number(jaLancadoEsteMes.valor).toFixed(2)}) neste mês.</p>
+                  <p className="text-xs font-bold text-blue-800 dark:text-blue-400">Já existe um lançamento de &quot;{reativacaoAlvo.nome}&quot; em {formatarDataBR(jaLancadoEsteMes.data)} (R$ {Number(jaLancadoEsteMes.valor).toFixed(2)}) neste mês.</p>
                 </div>
               ) : (
                 <label className="flex items-start gap-2.5 bg-teal-50/50 dark:bg-teal-900/10 border border-teal-100 dark:border-teal-900/50 rounded-xl p-3 mb-5 cursor-pointer">

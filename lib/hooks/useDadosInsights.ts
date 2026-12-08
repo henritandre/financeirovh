@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "../supabase";
 import { buscarParametros } from "./useParametros";
+import type { ContaFixa, ValorParametro } from "../tipos";
 
 /**
  * O que só a Insights lê além dos hooks comuns (transações, contas, categorias):
@@ -10,7 +11,7 @@ import { buscarParametros } from "./useParametros";
  * e os parâmetros da tela. Mesmas consultas da Insights Clássica.
  */
 export function useDadosInsights(userId: string) {
-  const [contasFixas, setContasFixas] = useState<any[]>([]);
+  const [contasFixas, setContasFixas] = useState<ContaFixa[]>([]);
   const [poupancaIds, setPoupancaIds] = useState<string[]>([]);
   const [qtdCategorias, setQtdCategorias] = useState(5);
   const [expandirResto, setExpandirResto] = useState(true);
@@ -24,7 +25,7 @@ export function useDadosInsights(userId: string) {
       const [{ data: fixas }, { data: histCaix }, params] = await Promise.all([
         supabase.from("contas_fixas").select("*, categorias(nome)").order("nome"),
         supabase.from("caixinhas_historico").select("transacao_id").not("transacao_id", "is", null),
-        buscarParametros(userId, ["insights_qtd_categorias", "insights_expandir_resto", "insights_qtd_top"]).catch(() => ({} as Record<string, any>)),
+        buscarParametros(userId, ["insights_qtd_categorias", "insights_expandir_resto", "insights_qtd_top"]).catch(() => ({} as Record<string, ValorParametro>)),
       ]);
       if (cancelado) return;
       if (fixas) setContasFixas(fixas);

@@ -20,14 +20,15 @@ import { GraficoLinha } from "../_ui/GraficoLinha";
 import { Sheet } from "../_ui/Sheet";
 import { Toast, useNovaToast } from "../_ui/Toast";
 import { brl, dataLocal } from "../_lib/formatar";
+import type { Caixinha } from "../../../lib/tipos";
 
 type Aba = "ativas" | "arquivadas" | "evolucao";
 type Overlay =
-  | { tipo: "caixinha"; caixinha: any | null }
-  | { tipo: "acao"; caixinha: any; acao: TipoAcao }
-  | { tipo: "opcoes"; caixinha: any }
-  | { tipo: "transferir"; caixinha: any }
-  | { tipo: "movimentacoes"; caixinha: any }
+  | { tipo: "caixinha"; caixinha: Caixinha | null }
+  | { tipo: "acao"; caixinha: Caixinha; acao: TipoAcao }
+  | { tipo: "opcoes"; caixinha: Caixinha }
+  | { tipo: "transferir"; caixinha: Caixinha }
+  | { tipo: "movimentacoes"; caixinha: Caixinha }
   | null;
 
 /** Gestão de patrimônio (caixinhas) na UI Nova: mesmas regras da Clássica (lib/investimentos.ts). */
@@ -69,8 +70,8 @@ export default function NovaInvestimentosPage() {
       await acao();
       mostrar(sucesso, "success");
       fechar();
-    } catch (e: any) {
-      setErroSheet("Não foi possível salvar. " + (e?.message || "Erro desconhecido."));
+    } catch (e) {
+      setErroSheet("Não foi possível salvar. " + ((e as Error | undefined)?.message || "Erro desconhecido."));
     } finally {
       setSalvando(false);
       // Mesmo numa falha no meio (ex.: lançou no extrato e falhou o histórico), mostra o estado real.
@@ -79,7 +80,7 @@ export default function NovaInvestimentosPage() {
   };
 
   const hoje = () => dataLocal(new Date());
-  const reativar = (c: any) => executar(() => definirArquivada(c.id, false), "Caixinha reativada.");
+  const reativar = (c: Caixinha) => executar(() => definirArquivada(c.id, false), "Caixinha reativada.");
 
   return (
     <div className="min-h-screen">

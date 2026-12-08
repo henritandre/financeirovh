@@ -5,6 +5,7 @@ import { useEffect, useState, useRef } from "react";
 import { supabase } from "../../lib/supabase";
 import { useRouter } from "next/navigation";
 import { useTheme } from "../ThemeContext";
+import type { Categoria } from "../../lib/tipos";
 
 export default function CategoriasPage() {
   const router = useRouter();
@@ -21,7 +22,7 @@ export default function CategoriasPage() {
   const [avatarUrl, setAvatarUrl] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const [categorias, setCategorias] = useState<any[]>([]);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -79,14 +80,13 @@ export default function CategoriasPage() {
       }
     };
     loadInit();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   const abrirModalNovo = () => {
     setEditandoId(null); setNome(""); setTipo("despesa"); setIsModalOpen(true);
   };
 
-  const abrirModalEditar = (cat: any) => {
+  const abrirModalEditar = (cat: Categoria) => {
     setEditandoId(cat.id); setNome(cat.nome); setTipo(cat.tipo); setIsModalOpen(true);
   };
 

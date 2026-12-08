@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { EasterEggMaster, precarregarSonsMaster, tocarSomMaster } from "./EasterEggMaster";
+import type { Banco, Conta } from "../../../lib/tipos";
 
 const ehMaster = (nome: string) => /\bmaster\b/.test(nome.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase());
 import { Surface } from "../_ui/Surface";
@@ -48,7 +49,7 @@ const ICONE: Record<TipoForma, ReactNode> = {
   dinheiro: <><circle cx="12" cy="12" r="3" /><path d="M6 12h.01M18 12h.01" /></>,
 };
 
-export function descricaoForma(c: any): string {
+export function descricaoForma(c: Conta): string {
   const t = tipoDaForma(c);
   if (t === "pix") return `PIX ${ROTULO_CHAVE_PIX[c.tipo_chave_pix as TipoChavePix]?.toLowerCase() || ""}`.trim();
   if (t === "credito") return `Crédito, final ${c.ultimos_digitos} · fecha dia ${c.dia_fechamento}, vence dia ${c.dia_vencimento}`;
@@ -56,7 +57,7 @@ export function descricaoForma(c: any): string {
   return "Compartilhado entre vocês";
 }
 
-export function LinhaForma({ forma, aoAbrir, aoCopiarPix }: { forma: any; aoAbrir: () => void; aoCopiarPix: (chave: string) => void }) {
+export function LinhaForma({ forma, aoAbrir, aoCopiarPix }: { forma: Conta; aoAbrir: () => void; aoCopiarPix: (chave: string) => void }) {
   const t = tipoDaForma(forma);
   return (
     <div className="flex items-center gap-1 border-t border-[var(--nova-ink-hairline)] first:border-t-0">
@@ -83,7 +84,7 @@ export function LinhaForma({ forma, aoAbrir, aoCopiarPix }: { forma: any; aoAbri
 }
 
 export function CartaoBanco({ banco, formas, foto, podeEditar, aoEditar, aoAdicionar, children }: {
-  banco: any; formas: any[]; foto?: string; podeEditar: boolean; aoEditar: () => void; aoAdicionar?: () => void; children: ReactNode;
+  banco: Banco; formas: Conta[]; foto?: string; podeEditar: boolean; aoEditar: () => void; aoAdicionar?: () => void; children: ReactNode;
 }) {
   const id = identidadeBanco(banco.banco || banco.nome);
   const dadosConta = [banco.agencia && `Ag. ${banco.agencia}`, banco.numero_conta && `Conta ${banco.numero_conta}`].filter(Boolean).join(" · ");
@@ -147,7 +148,7 @@ function AcoesRemover({ usos, ativo, oQue, motivo, processando, aoApagar, aoAlte
 /* ------------------------------------------------------------------ */
 
 export function FormularioBanco({ banco, vinculos, salvando, aoSalvar, aoCancelar, aoApagar, aoAlternarAtivo }: {
-  banco: any | null; vinculos: number | null; salvando: boolean;
+  banco: Banco | null; vinculos: number | null; salvando: boolean;
   aoSalvar: (d: DadosBanco) => void; aoCancelar: () => void; aoApagar: () => void; aoAlternarAtivo: () => void;
 }) {
   const uid = useId();
@@ -233,7 +234,7 @@ export function FormularioBanco({ banco, vinculos, salvando, aoSalvar, aoCancela
 const ROTULO_TIPO_FORMA: Record<TipoForma, string> = { debito: "débito", pix: "PIX", credito: "crédito", dinheiro: "dinheiro" };
 
 export function FormularioForma({ forma, bancos, bancoInicial, tipoInicial, movimentacoes, salvando, aoSalvar, aoCancelar, aoApagar, aoAlternarAtivo }: {
-  forma: any | null; bancos: any[]; bancoInicial?: string; tipoInicial?: TipoForma; movimentacoes: number | null; salvando: boolean;
+  forma: Conta | null; bancos: Banco[]; bancoInicial?: string; tipoInicial?: TipoForma; movimentacoes: number | null; salvando: boolean;
   aoSalvar: (d: DadosForma) => void; aoCancelar: () => void; aoApagar: () => void; aoAlternarAtivo: () => void;
 }) {
   const uid = useId();

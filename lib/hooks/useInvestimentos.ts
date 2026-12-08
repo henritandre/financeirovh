@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../supabase";
 import { buscarTodas } from "../buscarTodas";
+import type { Banco, Caixinha, Conta, MovimentoCaixinha } from "../tipos";
 
 /**
  * Dados da Gestão de patrimônio: as mesmas consultas da Clássica.
@@ -10,10 +11,10 @@ import { buscarTodas } from "../buscarTodas";
  * rendimento e passaria do limite de 1000 linhas do Supabase).
  */
 export function useInvestimentos() {
-  const [caixinhas, setCaixinhas] = useState<any[]>([]);
-  const [historico, setHistorico] = useState<any[]>([]);
-  const [bancos, setBancos] = useState<any[]>([]);
-  const [contasCorrentes, setContasCorrentes] = useState<any[]>([]);
+  const [caixinhas, setCaixinhas] = useState<Caixinha[]>([]);
+  const [historico, setHistorico] = useState<MovimentoCaixinha[]>([]);
+  const [bancos, setBancos] = useState<Banco[]>([]);
+  const [contasCorrentes, setContasCorrentes] = useState<Conta[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
@@ -34,6 +35,8 @@ export function useInvestimentos() {
   }, []);
 
   useEffect(() => {
+    // Carga inicial dos dados: o setState acontece depois do await da consulta.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     recarregar();
   }, [recarregar]);
 

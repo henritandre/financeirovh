@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { useTheme } from "../ThemeContext";
 import { Barras } from "../insights/charts";
 import { buscarTodas } from "../../lib/buscarTodas";
+import type { Categoria, Conta, ContaFixa, Linha, OcorrenciaContaFixa, Transacao } from "../../lib/tipos";
 
 const MESES = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
@@ -22,12 +23,12 @@ export default function ContasFixasPage() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const [contasFixas, setContasFixas] = useState<any[]>([]);
-  const [ocorrencias, setOcorrencias] = useState<any[]>([]);
-  const [categorias, setCategorias] = useState<any[]>([]);
-  const [transacoesDespesa, setTransacoesDespesa] = useState<any[]>([]);
-  const [cartoesCredito, setCartoesCredito] = useState<any[]>([]);
-  const [transferenciasCartao, setTransferenciasCartao] = useState<any[]>([]);
+  const [contasFixas, setContasFixas] = useState<ContaFixa[]>([]);
+  const [ocorrencias, setOcorrencias] = useState<OcorrenciaContaFixa[]>([]);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
+  const [transacoesDespesa, setTransacoesDespesa] = useState<Transacao[]>([]);
+  const [cartoesCredito, setCartoesCredito] = useState<Conta[]>([]);
+  const [transferenciasCartao, setTransferenciasCartao] = useState<Transacao[]>([]);
 
   const [aba, setAba] = useState<"ativas" | "arquivadas">("ativas");
   const [cardExpandidoId, setCardExpandidoId] = useState<string | null>(null);
@@ -64,14 +65,14 @@ export default function ContasFixasPage() {
   const [confirmacao, setConfirmacao] = useState<{ mensagem: string; onConfirmar: () => void } | null>(null);
 
   const [isModalPendenciaOpen, setIsModalPendenciaOpen] = useState(false);
-  const [contaFixaAlvo, setContaFixaAlvo] = useState<any | null>(null);
+  const [contaFixaAlvo, setContaFixaAlvo] = useState<ContaFixa | null>(null);
   const [mesPendencia, setMesPendencia] = useState(1);
   const [anoPendencia, setAnoPendencia] = useState(2026);
   const [statusPendencia, setStatusPendencia] = useState<"pendente" | "pago">("pendente");
   const [valorPendencia, setValorPendencia] = useState("");
   const [observacaoPendencia, setObservacaoPendencia] = useState("");
   const [ocorrenciaEditandoId, setOcorrenciaEditandoId] = useState<string | null>(null);
-  const [ocorrenciaEditandoVinculo, setOcorrenciaEditandoVinculo] = useState<any | null>(null);
+  const [ocorrenciaEditandoVinculo, setOcorrenciaEditandoVinculo] = useState<OcorrenciaContaFixa | null>(null);
 
   const hoje = new Date();
   const anoAtual = hoje.getFullYear();
@@ -115,7 +116,6 @@ export default function ContasFixasPage() {
       }
     };
     loadInit();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   // Ao trocar o mês/ano dentro do modal, procura se já existe uma ocorrência
@@ -144,7 +144,7 @@ export default function ContasFixasPage() {
     setIsModalContaOpen(true);
   };
 
-  const abrirModalEditarConta = (conta: any) => {
+  const abrirModalEditarConta = (conta: ContaFixa) => {
     setContaEditandoId(conta.id); setNomeConta(conta.nome); setCategoriaIdConta(conta.categoria_id); setModoConta(conta.modo || "unico");
     setDiaVencimentoConta(conta.dia_vencimento ? String(conta.dia_vencimento) : "");
     setIsModalContaOpen(true);
@@ -168,7 +168,7 @@ export default function ContasFixasPage() {
     else { showIsland(contaEditandoId ? "Conta atualizada." : "Conta fixa cadastrada.", "success", contaEditandoId ? "✏️" : "🎉"); setIsModalContaOpen(false); carregarDados(); }
   };
 
-  const toggleArquivar = (conta: any) => {
+  const toggleArquivar = (conta: ContaFixa) => {
     const arquivar = !conta.arquivada;
     setConfirmacao({
       mensagem: arquivar ? `Arquivar "${conta.nome}"? Ela vai para a aba de arquivadas.` : `Desarquivar "${conta.nome}"?`,
@@ -181,7 +181,7 @@ export default function ContasFixasPage() {
     });
   };
 
-  const abrirModalPendencia = (conta: any) => {
+  const abrirModalPendencia = (conta: ContaFixa) => {
     setContaFixaAlvo(conta); setMesPendencia(mesAtual); setAnoPendencia(anoAtual);
     setIsModalPendenciaOpen(true);
   };
@@ -190,7 +190,7 @@ export default function ContasFixasPage() {
     e.preventDefault();
     if (statusPendencia === "pago" && !valorPendencia) { showIsland("Informe o valor pago.", "error", "🛑"); return; }
     setIsSubmitting(true);
-    const payload: any = {
+    const payload: Linha = {
       status: statusPendencia,
       valor: valorPendencia ? parseFloat(valorPendencia.replace(",", ".")) : null,
       observacao: observacaoPendencia || null,
@@ -260,13 +260,13 @@ export default function ContasFixasPage() {
       .sort((a, b) => a.competencia_ano - b.competencia_ano || a.competencia_mes - b.competencia_mes);
   };
 
-  const dadosMensais = (conta: any) => {
+  const dadosMensais = (conta: ContaFixa) => {
     if (conta.modo === "agregado") return agregarPorMes(conta.categoria_id);
     if (conta.modo === "cartao") return agregarPagamentosCartao();
     return ocorrencias.filter((o) => o.conta_fixa_id === conta.id && o.status === "pago" && o.valor != null);
   };
 
-  const aplicarFiltroPeriodo = (dados: any[], contaId: string) => {
+  const aplicarFiltroPeriodo = (dados: Linha[], contaId: string) => {
     const periodo = periodoPorConta[contaId] || "ano";
     if (periodo === "tudo") return dados;
     if (periodo === "ano") return dados.filter((d) => d.competencia_ano === anoAtual);
@@ -278,7 +278,7 @@ export default function ContasFixasPage() {
     return dados.filter((d) => d.competencia_ano === anoAtual && (d.competencia_mes <= 6 ? 1 : 2) === semAtual);
   };
 
-  const calcularEstatisticas = (dados: any[]) => {
+  const calcularEstatisticas = (dados: Linha[]) => {
     if (dados.length === 0) return null;
     const media = dados.reduce((acc, d) => acc + Number(d.valor), 0) / dados.length;
     let maior = dados[0], menor = dados[0];
@@ -445,7 +445,7 @@ export default function ContasFixasPage() {
 
                         {agregado && (
                           <p className="text-[11px] font-bold text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/10 border border-blue-100 dark:border-blue-900/50 rounded-lg px-3 py-2">
-                            ℹ️ O valor de cada mês é somado automaticamente a partir dos lançamentos de "{conta.categorias?.nome}" no Dashboard. Não precisa vincular nada aqui.
+                            ℹ️ O valor de cada mês é somado automaticamente a partir dos lançamentos de &quot;{conta.categorias?.nome}&quot; no Dashboard. Não precisa vincular nada aqui.
                           </p>
                         )}
 
@@ -458,7 +458,7 @@ export default function ContasFixasPage() {
                         {dadosGrafico.length === 0 ? (
                           <div className="text-center py-8 text-sm font-bold text-gray-400 dark:text-gray-500">Sem valores registrados neste período.</div>
                         ) : (
-                          <Barras labels={dadosGrafico.map((d: any) => `${MESES[d.competencia_mes - 1]}/${String(d.competencia_ano).slice(-2)}`)} series={[{ nome: "Valor", valores: dadosGrafico.map((d: any) => Number(d.valor)), cor: "#3b82f6" }]} />
+                          <Barras labels={dadosGrafico.map((d: Linha) => `${MESES[d.competencia_mes - 1]}/${String(d.competencia_ano).slice(-2)}`)} series={[{ nome: "Valor", valores: dadosGrafico.map((d: Linha) => Number(d.valor)), cor: "#3b82f6" }]} />
                         )}
 
                         {stats && (
@@ -484,7 +484,7 @@ export default function ContasFixasPage() {
                           <div className="space-y-3 pt-2">
                             <span className="text-[11px] font-semibold text-gray-400 dark:text-gray-500">Por cartão</span>
                             {cartoesCredito.length === 0 && (
-                              <p className="text-xs font-bold text-gray-400 dark:text-gray-500">Nenhum cartão de crédito cadastrado em "Gestão bancária".</p>
+                              <p className="text-xs font-bold text-gray-400 dark:text-gray-500">Nenhum cartão de crédito cadastrado em &quot;Gestão bancária&quot;.</p>
                             )}
                             {cartoesCredito.map((c) => {
                               const dadosCartao = aplicarFiltroPeriodo(agregarPagamentosCartao(c.id), conta.id);
@@ -502,7 +502,7 @@ export default function ContasFixasPage() {
                                   {dadosCartao.length === 0 ? (
                                     <div className="text-center py-6 text-xs font-bold text-gray-400 dark:text-gray-500">Sem pagamentos neste período.</div>
                                   ) : (
-                                    <Barras labels={dadosCartao.map((d: any) => `${MESES[d.competencia_mes - 1]}/${String(d.competencia_ano).slice(-2)}`)} series={[{ nome: "Pago", valores: dadosCartao.map((d: any) => Number(d.valor)), cor: "#8b5cf6" }]} />
+                                    <Barras labels={dadosCartao.map((d: Linha) => `${MESES[d.competencia_mes - 1]}/${String(d.competencia_ano).slice(-2)}`)} series={[{ nome: "Pago", valores: dadosCartao.map((d: Linha) => Number(d.valor)), cor: "#8b5cf6" }]} />
                                   )}
                                 </div>
                               );
@@ -558,7 +558,7 @@ export default function ContasFixasPage() {
                       <option value="" disabled>Selecione...</option>
                       {categorias.map((cat) => <option key={cat.id} value={cat.id}>{cat.nome}</option>)}
                     </select>
-                    {categorias.length === 0 && <p className="text-[11px] font-bold text-orange-600 dark:text-orange-400 mt-1">Nenhuma categoria de despesa cadastrada. Crie uma em "Categorias" primeiro.</p>}
+                    {categorias.length === 0 && <p className="text-[11px] font-bold text-orange-600 dark:text-orange-400 mt-1">Nenhuma categoria de despesa cadastrada. Crie uma em &quot;Categorias&quot; primeiro.</p>}
                   </div>
                 )}
                 {modoConta === "unico" && (

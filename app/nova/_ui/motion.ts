@@ -4,7 +4,7 @@ import { useEffect, useState, type RefObject } from "react";
 import { criarMola, SPRING_GESTO } from "../../ui/spring";
 
 /** Realce no pointer-down (não no clique) — mesmo padrão do protótipo original. */
-export function usarPressao(ref: RefObject<HTMLElement | null>, ativo = true, escala = 0.96) {
+export function usePressao(ref: RefObject<HTMLElement | null>, ativo = true, escala = 0.96) {
   useEffect(() => {
     const el = ref.current;
     if (!el || !ativo) return;
@@ -35,7 +35,7 @@ export function usarPressao(ref: RefObject<HTMLElement | null>, ativo = true, es
 }
 
 /** No desktop a linguagem muda: ação principal na barra, diálogo centrado em vez de folha. */
-export function usarDesktop() {
+export function useDesktop() {
   const [desktop, setDesktop] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
@@ -46,3 +46,11 @@ export function usarDesktop() {
   }, []);
   return desktop;
 }
+
+/**
+ * Nomes antigos, mantidos só para não quebrar código que ainda importa assim.
+ * Prefira usePressao/useDesktop: o prefixo "use" é o que deixa o ESLint
+ * conferir as regras de hooks em quem chama.
+ */
+export const usarPressao = usePressao;
+export const usarDesktop = useDesktop;

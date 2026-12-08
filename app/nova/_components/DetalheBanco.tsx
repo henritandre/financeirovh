@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { useEvolucaoSaldo } from "../../../lib/hooks/useEvolucaoSaldo";
 import { GraficoLinha } from "../_ui/GraficoLinha";
 import { brl, dataBR } from "../_lib/formatar";
+import type { Transacao } from "../../../lib/tipos";
 
 export function DetalheBanco({
   nome,
@@ -15,7 +16,7 @@ export function DetalheBanco({
 }: {
   nome: string;
   contaIds: string[];
-  transacoes: any[];
+  transacoes: Transacao[];
   dias: number;
   qtdLancamentos: number;
   mapPerfis: Record<string, string>;

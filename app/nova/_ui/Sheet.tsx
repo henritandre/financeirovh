@@ -10,7 +10,7 @@ import {
   SPRING_GESTO,
   SPRING_PADRAO,
 } from "../../ui/spring";
-import { usarDesktop } from "./motion";
+import { useDesktop } from "./motion";
 
 /**
  * No celular sobe como folha e se arrasta para fechar (com arremesso);
@@ -30,7 +30,7 @@ export function Sheet({
   tituloAcessivel?: string;
   largura?: string;
 }) {
-  const desktop = usarDesktop();
+  const desktop = useDesktop();
   const [reduzido, setReduzido] = useState(false);
   const painel = useRef<HTMLDivElement>(null);
   const fundo = useRef<HTMLDivElement>(null);

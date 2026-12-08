@@ -8,6 +8,7 @@ import { useTheme } from "../ThemeContext";
 import { GaugeSaude, Linhas, Barras, Donut, FlipCard } from "./charts";
 import { calcularInsights, PALETA, type Metrica } from "../../lib/insights";
 import { buscarTodas } from "../../lib/buscarTodas";
+import type { Categoria, Conta, ContaFixa, Linha, Transacao } from "../../lib/tipos";
 
 function IconeInfo() {
   return <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>;
@@ -24,10 +25,10 @@ export default function InsightsPage() {
   const [avatarUrl, setAvatarUrl] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const [transacoes, setTransacoes] = useState<any[]>([]);
-  const [contas, setContas] = useState<any[]>([]);
-  const [contasFixas, setContasFixas] = useState<any[]>([]);
-  const [categoriasLista, setCategoriasLista] = useState<any[]>([]);
+  const [transacoes, setTransacoes] = useState<Transacao[]>([]);
+  const [contas, setContas] = useState<Conta[]>([]);
+  const [contasFixas, setContasFixas] = useState<ContaFixa[]>([]);
+  const [categoriasLista, setCategoriasLista] = useState<Categoria[]>([]);
   const [poupancaIds, setPoupancaIds] = useState<string[]>([]);
   const [mapPerfis, setMapPerfis] = useState<Record<string, string>>({});
   const [autores, setAutores] = useState<string[]>([]);
@@ -47,7 +48,7 @@ export default function InsightsPage() {
   const [restoRecAberto, setRestoRecAberto] = useState(false);
   const [topCount, setTopCount] = useState(3);
   const [saudeIdx, setSaudeIdx] = useState(0);
-  const [drill, setDrill] = useState<{ titulo: string; corHex: string; itens: any[] } | null>(null);
+  const [drill, setDrill] = useState<{ titulo: string; corHex: string; itens: Transacao[] } | null>(null);
 
   const formatarMoeda = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(v);
 
@@ -97,7 +98,6 @@ export default function InsightsPage() {
       } else { router.push("/login"); }
     };
     loadInit();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   const alterarMes = (delta: number) => setMesAtual((prev) => new Date(prev.getFullYear(), prev.getMonth() + delta, 1));
@@ -369,7 +369,7 @@ export default function InsightsPage() {
     );
   }
 
-  function renderCategorias(titulo: string, sub: string, dados: any[], total: number, restoAberto: boolean, setRestoAberto: (v: boolean) => void) {
+  function renderCategorias(titulo: string, sub: string, dados: Linha[], total: number, restoAberto: boolean, setRestoAberto: (v: boolean) => void) {
     const visiveis = dados.slice(0, qtdCategorias);
     const resto = dados.slice(qtdCategorias);
     const restoValor = resto.reduce((a, c) => a + c.valor, 0);
@@ -411,7 +411,7 @@ export default function InsightsPage() {
         <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-3 px-1">Raio-X das finanças</h2>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {modo !== "futuro" && chartCard("bi-runway", "Saldo do mês, dia a dia", "Quanto o mês está no positivo/negativo",
-            <>Mostra o <b>saldo acumulado do mês</b> (entradas − saídas) dia a dia. {modo === "corrente" && "A partir de hoje já desconta as contas fixas programadas que ainda vão cair. "}Cada degrau pra baixo é uma conta chegando — é a resposta pra "quanto ainda sobra?".</>,
+            <>Mostra o <b>saldo acumulado do mês</b> (entradas − saídas) dia a dia. {modo === "corrente" && "A partir de hoje já desconta as contas fixas programadas que ainda vão cair. "}Cada degrau pra baixo é uma conta chegando — é a resposta pra &quot;quanto ainda sobra?&quot;.</>,
             <Linhas labels={runway.labels} marcadorIndex={runway.hoje} series={[{ nome: "Saldo", valores: runway.valores, cor: PALETA.saldo, area: true }]} height={220} />, true)}
 
           {modo !== "futuro" && chartCard("bi-diario", "Fluxo diário", "Entradas e saídas por dia",

@@ -17,12 +17,13 @@ import { SegmentedControl } from "../_ui/SegmentedControl";
 import { Sheet } from "../_ui/Sheet";
 import { Toast, useNovaToast } from "../_ui/Toast";
 import { CartaoBanco, DetalheSomenteLeitura, FormularioBanco, FormularioForma, LinhaForma, descricaoForma } from "../_components/GestaoBancaria";
+import type { Banco, Conta, Linha } from "../../../lib/tipos";
 
 type Overlay =
-  | { tipo: "banco"; banco: any | null }
-  | { tipo: "forma"; forma: any | null; bancoInicial?: string; tipoInicial?: TipoForma }
-  | { tipo: "verBanco"; banco: any }
-  | { tipo: "verForma"; forma: any }
+  | { tipo: "banco"; banco: Banco | null }
+  | { tipo: "forma"; forma: Conta | null; bancoInicial?: string; tipoInicial?: TipoForma }
+  | { tipo: "verBanco"; banco: Banco }
+  | { tipo: "verForma"; forma: Conta }
   | null;
 
 async function copiarTexto(texto: string) {
@@ -45,11 +46,11 @@ export default function NovaContasPage() {
 
   const carregando = sessao.carregando || carregandoDados;
   const eu = sessao.userId;
-  const meu = (x: any) => filtro === "todos" || x.user_id === eu;
+  const meu = (x: Linha) => filtro === "todos" || x.user_id === eu;
 
   const grupos = useMemo(() => {
     const formasDe = (bancoId: string, ativas: boolean) => contas.filter((c) => c.conta_bancaria_id === bancoId && c.tipo !== "dinheiro" && (c.ativo !== false) === ativas).sort((a, b) => (a.nome || "").localeCompare(b.nome || ""));
-    const qtd = (b: any) => formasDe(b.id, true).length;
+    const qtd = (b: Banco) => formasDe(b.id, true).length;
     const ativos = ordenarBancos(bancos.filter((b) => b.ativo !== false), qtd);
     const inativos = ordenarBancos(bancos.filter((b) => b.ativo === false), qtd);
     const idsBancos = new Set(bancos.map((b) => b.id));
@@ -77,14 +78,14 @@ export default function NovaContasPage() {
     if (alvoAtual.current === id) setUsos(n);
   };
 
-  const abrirBanco = async (banco: any | null) => {
+  const abrirBanco = async (banco: Banco | null) => {
     if (banco && banco.user_id !== eu) { setOverlay({ tipo: "verBanco", banco }); return; }
     setUsos(null);
     setOverlay({ tipo: "banco", banco });
     if (banco) await contarUso(banco.id, contarVinculosBanco);
   };
 
-  const abrirForma = async (forma: any | null, bancoInicial?: string) => {
+  const abrirForma = async (forma: Conta | null, bancoInicial?: string) => {
     if (forma && !podeEditarForma(forma, eu)) { setOverlay({ tipo: "verForma", forma }); return; }
     setUsos(null);
     setOverlay({ tipo: "forma", forma, bancoInicial });
@@ -98,8 +99,8 @@ export default function NovaContasPage() {
       mostrar(sucesso, "success");
       fechar();
       recarregar();
-    } catch (e: any) {
-      mostrar("Não foi possível salvar: " + (e?.message || "erro desconhecido"), "error");
+    } catch (e) {
+      mostrar("Não foi possível salvar: " + ((e as Error | undefined)?.message || "erro desconhecido"), "error");
     } finally {
       setSalvando(false);
     }
@@ -110,7 +111,7 @@ export default function NovaContasPage() {
     mostrar(ok ? "Chave PIX copiada." : "Não consegui copiar. Toque e segure na chave.", ok ? "success" : "error");
   };
 
-  const linhas = (formas: any[]) => formas.map((f) => <LinhaForma key={f.id} forma={f} aoAbrir={() => abrirForma(f)} aoCopiarPix={copiarPix} />);
+  const linhas = (formas: Conta[]) => formas.map((f) => <LinhaForma key={f.id} forma={f} aoAbrir={() => abrirForma(f)} aoCopiarPix={copiarPix} />);
   const bancosAtivosParaEscolha = grupos.ativos;
 
   return (

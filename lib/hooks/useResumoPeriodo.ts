@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import type { Transacao } from "../tipos";
 
 export function dataLocal(d: Date) {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split("T")[0];
@@ -12,7 +13,7 @@ export function dataLocal(d: Date) {
  * e transferência para fatura de cartão como pagamento (abate cartão, conta
  * como despesa realizada).
  */
-export function useResumoPeriodo(transacoes: any[], inicio?: string, fim?: string) {
+export function useResumoPeriodo(transacoes: Transacao[], inicio?: string, fim?: string) {
   return useMemo(() => {
     const hoje = new Date();
     const dataInicio = inicio ?? dataLocal(new Date(hoje.getFullYear(), hoje.getMonth(), 1));

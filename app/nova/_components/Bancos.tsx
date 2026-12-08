@@ -2,7 +2,7 @@
 
 import { useRef } from "react";
 import { Secao } from "./Secao";
-import { usarPressao } from "../_ui/motion";
+import { usePressao } from "../_ui/motion";
 import { identidadeBanco } from "../_lib/identidadeBanco";
 import { brl, nomeBanco } from "../_lib/formatar";
 
@@ -37,7 +37,7 @@ function PilulaBanco({ nome, detalhe, valor, foto, onClick }: {
 }) {
   const identidade = identidadeBanco(nome);
   const ref = useRef<HTMLButtonElement>(null);
-  usarPressao(ref, true, 0.97);
+  usePressao(ref, true, 0.97);
   return (
     <button ref={ref} type="button" onClick={onClick} className={`nova-bank-pill nova-bank-${identidade.chave}`} title={[nome, detalhe, brl(valor)].join(" · ")}>
       <span className="nova-bank-avatar" aria-hidden="true">

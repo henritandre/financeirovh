@@ -2,6 +2,7 @@
 
 import { Button } from "../_ui/Button";
 import { brl, dataBR } from "../_lib/formatar";
+import type { Transacao } from "../../../lib/tipos";
 
 export function DetalheLancamento({
   transacao,
@@ -9,7 +10,7 @@ export function DetalheLancamento({
   onEditar,
   onExcluir,
 }: {
-  transacao: any;
+  transacao: Transacao;
   podeEditar: boolean;
   onEditar: () => void;
   onExcluir: () => void;

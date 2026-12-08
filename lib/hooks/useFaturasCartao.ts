@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import type { Conta, Transacao } from "../tipos";
 
 /**
  * Réplica exata do agrupamento de fatura por dia de fechamento usado em
@@ -8,7 +9,7 @@ import { useMemo } from "react";
  * seguinte se cair no ou após o dia de fechamento; pagamentos (transferência
  * para a fatura) abatem da competência mais antiga em aberto primeiro.
  */
-export function useFaturasCartao(contas: any[], transacoes: any[]) {
+export function useFaturasCartao(contas: Conta[], transacoes: Transacao[]) {
   const faturasDoCartao = useMemo(() => {
     return (cartaoId: string) => {
       const cartao = contas.find((c) => c.id === cartaoId);

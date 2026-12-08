@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { DetalheBanco } from "../nova/_components/DetalheBanco";
+import type { Transacao } from "../../lib/tipos";
 
 export function DetalheBancoClassico({ nome, contaIds, transacoes, mapPerfis, aoFechar }: {
-  nome: string; contaIds: string[]; transacoes: any[]; mapPerfis: Record<string, string>; aoFechar: () => void;
+  nome: string; contaIds: string[]; transacoes: Transacao[]; mapPerfis: Record<string, string>; aoFechar: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {

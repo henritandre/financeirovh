@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { useRouter } from "next/navigation";
 import { useTheme } from "../ThemeContext";
+import type { Linha } from "../../lib/tipos";
 
 export default function AuditoriaPage() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export default function AuditoriaPage() {
   const [avatarUrl, setAvatarUrl] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const [logs, setLogs] = useState<any[]>([]);
+  const [logs, setLogs] = useState<Linha[]>([]);
   const [loading, setLoading] = useState(true);
   
   const [usuariosDisponiveis, setUsuariosDisponiveis] = useState<string[]>([]);
@@ -33,7 +34,7 @@ export default function AuditoriaPage() {
     const { data: excluidos } = await supabase.from("transacoes_excluidas").select("*");
     const { data: atualizados } = await supabase.from("transacoes_atualizadas").select("*");
 
-    let listaUnificada: any[] = [];
+    let listaUnificada: Linha[] = [];
     
     // CORREÇÃO: O banco salva o log usando "criado_em" por padrão.
     // Agora o sistema garante que vai pegar a data correta para não ocultar as edições.
@@ -171,7 +172,7 @@ export default function AuditoriaPage() {
                       </div>
                       
                       <p className={`text-sm font-bold mt-2 p-2.5 rounded-lg border ${t.auditoria_tipo === 'exclusao' ? 'bg-red-50/50 dark:bg-red-900/20 border-red-100 dark:border-red-900 text-red-900 dark:text-red-300' : 'bg-blue-50/50 dark:bg-blue-900/20 border-blue-100 dark:border-blue-900 text-blue-900 dark:text-blue-300'}`}>
-                        <span className="opacity-60 mr-1">Motivo:</span> "{t.motivo}"
+                        <span className="opacity-60 mr-1">Motivo:</span> &quot;{t.motivo}&quot;
                       </p>
 
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mt-3 text-[11px] font-bold text-gray-400 dark:text-gray-500">
