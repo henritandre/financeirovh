@@ -12,6 +12,7 @@ import { Linhas, Barras } from "../../insights/charts";
 import { PALETA } from "../../../lib/insights";
 import { brl, dataBR, dataLocal } from "../_lib/formatar";
 import { CENTAVO, lerValor, validarAcao, validarTransferencia, movimentacoesDa, type TipoAcao, calcularEvolucao } from "../../../lib/investimentos";
+import type { Banco, Caixinha, Conta, MovimentoCaixinha } from "../../../lib/tipos";
 
 const campo = "w-full rounded-[var(--nova-radius-md)] border bg-[var(--nova-bg-elevated)] px-4 py-2.5 text-[15px] text-[var(--nova-ink)] outline-none focus:border-[var(--nova-accent)]";
 const rotulo = "block text-[13px] font-semibold text-[var(--nova-ink)] mb-1.5";
@@ -19,7 +20,7 @@ const borda = (erro?: string | null) => (erro ? "border-[var(--nova-danger)]" : 
 
 const ROTULO_ACAO: Record<TipoAcao, string> = { aporte: "Guardar", resgate: "Resgatar", rendimento: "Salvar saldo" };
 
-const nomeLocal = (c: any) => c.banco?.banco || "Cofre físico";
+const nomeLocal = (c: Caixinha) => c.banco?.banco || "Cofre físico";
 
 function Erro({ texto }: { texto?: string | null }) {
   return texto ? <p className="mt-1 text-[12px] font-medium text-[var(--nova-danger)]" role="alert">{texto}</p> : null;
@@ -40,7 +41,7 @@ function FiltroMinhas({ rotulo: texto, marcado, aoMudar }: { rotulo: string; mar
 /* ------------------------------------------------------------------ */
 
 export function CartaoCaixinha({ caixinha, foto, aoAcao, aoGerenciar, aoReativar }: {
-  caixinha: any; foto?: string; aoAcao: (tipo: TipoAcao) => void; aoGerenciar: () => void; aoReativar: () => void;
+  caixinha: Caixinha; foto?: string; aoAcao: (tipo: TipoAcao) => void; aoGerenciar: () => void; aoReativar: () => void;
 }) {
   const arquivada = caixinha.ativo === false;
   const local = nomeLocal(caixinha);
@@ -82,7 +83,7 @@ export function CartaoCaixinha({ caixinha, foto, aoAcao, aoGerenciar, aoReativar
 /* ------------------------------------------------------------------ */
 
 export function FormularioCaixinha({ caixinha, bancos, mapPerfis, userId, salvando, erro, aoSalvar, aoCancelar }: {
-  caixinha: any | null; bancos: any[]; mapPerfis: Record<string, string>; userId: string; salvando: boolean; erro: string | null;
+  caixinha: Caixinha | null; bancos: Banco[]; mapPerfis: Record<string, string>; userId: string; salvando: boolean; erro: string | null;
   aoSalvar: (nome: string, bancoId: string) => void; aoCancelar: () => void;
 }) {
   const uid = useId();
@@ -137,7 +138,7 @@ const EXPLICACAO: Record<TipoAcao, (nome: string) => string> = {
 };
 
 export function FormularioAcao({ caixinha, tipoInicial, contas, bancos, mapPerfis, userId, salvando, erro, aoSalvar, aoCancelar }: {
-  caixinha: any; tipoInicial: TipoAcao; contas: any[]; bancos: any[]; mapPerfis: Record<string, string>; userId: string; salvando: boolean; erro: string | null;
+  caixinha: Caixinha; tipoInicial: TipoAcao; contas: Conta[]; bancos: Banco[]; mapPerfis: Record<string, string>; userId: string; salvando: boolean; erro: string | null;
   aoSalvar: (tipo: TipoAcao, valor: number, data: string, contaId: string) => void; aoCancelar: () => void;
 }) {
   const uid = useId();
@@ -149,7 +150,7 @@ export function FormularioAcao({ caixinha, tipoInicial, contas, bancos, mapPerfi
   const [somenteMinhas, setSomenteMinhas] = useState(true);
   const [tentou, setTentou] = useState(false);
 
-  const minha = (c: any) => c.tipo === "dinheiro" || c.user_id === userId;
+  const minha = (c: Conta) => c.tipo === "dinheiro" || c.user_id === userId;
   const contasVisiveis = contas.filter((c) => !somenteMinhas || minha(c));
   const numero = lerValor(valor);
   const problema = validarAcao(tipo, numero, saldo, contaId);
@@ -227,10 +228,10 @@ export function FormularioAcao({ caixinha, tipoInicial, contas, bancos, mapPerfi
 /* Transferir entre caixinhas                                           */
 /* ------------------------------------------------------------------ */
 
-export type DestinoTransferencia = { existente: any } | { nova: { nome: string; bancoId: string } };
+export type DestinoTransferencia = { existente: Caixinha } | { nova: { nome: string; bancoId: string } };
 
 export function FormularioTransferencia({ origem, destinos, bancos, mapPerfis, userId, salvando, erro, aoSalvar, aoCancelar }: {
-  origem: any; destinos: any[]; bancos: any[]; mapPerfis: Record<string, string>; userId: string; salvando: boolean; erro: string | null;
+  origem: Caixinha; destinos: Caixinha[]; bancos: Banco[]; mapPerfis: Record<string, string>; userId: string; salvando: boolean; erro: string | null;
   aoSalvar: (destino: DestinoTransferencia, valor: number, data: string) => void; aoCancelar: () => void;
 }) {
   const uid = useId();
@@ -328,7 +329,7 @@ export function FormularioTransferencia({ origem, destinos, bancos, mapPerfis, u
 /* Movimentações de uma caixinha                                        */
 /* ------------------------------------------------------------------ */
 
-export function ListaMovimentacoes({ caixinha, historico }: { caixinha: any; historico: any[] }) {
+export function ListaMovimentacoes({ caixinha, historico }: { caixinha: Caixinha; historico: MovimentoCaixinha[] }) {
   const itens = movimentacoesDa(caixinha.id, historico);
   return (
     <div>
@@ -373,7 +374,7 @@ function Confirmacao({ texto, perigo, children }: { texto: string; perigo?: bool
 }
 
 export function PainelOpcoes({ caixinha, processando, erro, aoTransferir, aoVerMovimentacoes, aoEditar, aoLiquidar, aoArquivar, aoReativar, aoExcluir }: {
-  caixinha: any; processando: boolean; erro: string | null;
+  caixinha: Caixinha; processando: boolean; erro: string | null;
   aoTransferir: () => void; aoVerMovimentacoes: () => void; aoEditar: () => void; aoLiquidar: () => void; aoArquivar: (liquidarAntes: boolean) => void; aoReativar: () => void; aoExcluir: () => void;
 }) {
   const [pergunta, setPergunta] = useState<Pergunta>(null);

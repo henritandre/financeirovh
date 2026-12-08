@@ -82,7 +82,7 @@ export default function InvestimentosPage() {
   const [historico, setHistorico] = useState<MovimentoCaixinha[]>([]);
   const [menuCardId, setMenuCardId] = useState<string | null>(null);
   // Transferência entre caixinhas (sem lançamento no Dashboard)
-  const [transfOrigem, setTransfOrigem] = useState<any>(null);
+  const [transfOrigem, setTransfOrigem] = useState<Caixinha>(null);
   const [transfDestinoId, setTransfDestinoId] = useState("");
   const [transfValor, setTransfValor] = useState("");
   const [transfData, setTransfData] = useState(getDatLocal(new Date()));
@@ -384,7 +384,7 @@ export default function InvestimentosPage() {
     });
   };
 
-  const abrirTransferencia = (c: any) => {
+  const abrirTransferencia = (c: Caixinha) => {
     setMenuCardId(null); setTransfOrigem(c); setTransfDestinoId(""); setTransfValor(""); setTransfData(getDatLocal(new Date()));
     setTransfModo(caixinhas.some((x) => x.ativo !== false && x.id !== c.id) ? "existente" : "nova");
     setTransfNomeNova(""); setTransfBancoNova(c.banco_id || "dinheiro");
@@ -408,8 +408,8 @@ export default function InvestimentosPage() {
         showIsland(`Transferido para ${destino.nome}.`, "success", "🔁");
       }
       setTransfOrigem(null);
-    } catch (err: any) {
-      showIsland(err?.message || "Erro ao transferir.", "error", "🛑");
+    } catch (err) {
+      showIsland((err as Error | undefined)?.message || "Erro ao transferir.", "error", "🛑");
     }
     setIsSubmitting(false);
     carregarDados(false);

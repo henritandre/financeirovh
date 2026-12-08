@@ -12,12 +12,12 @@ import type { Linha } from "./tipos";
  */
 export const TAMANHO_PAGINA = 1000;
 
-type Pagina<T> = PromiseLike<{ data: T[] | null; error: unknown }>;
+type Pagina<T> = PromiseLike<{ data: T[] | null; error: { message?: string } | null }>;
 
 export async function buscarTodas<T = Linha>(
   montar: () => { range: (de: number, ate: number) => Pagina<T> },
   tamanho: number = TAMANHO_PAGINA
-): Promise<{ data: T[] | null; error: unknown }> {
+): Promise<{ data: T[] | null; error: { message?: string } | null }> {
   const todas: T[] = [];
   for (let de = 0; ; de += tamanho) {
     const { data, error } = await montar().range(de, de + tamanho - 1);
