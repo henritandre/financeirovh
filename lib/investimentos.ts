@@ -224,3 +224,65 @@ export async function excluirCaixinha(id: string) {
   const { error: errC } = await supabase.from("caixinhas").delete().eq("id", id);
   if (errC) throw falha("Erro ao excluir: ", errC);
 }
+
+// --------------------------------------------------------------------------
+// Transferência entre caixinhas
+// --------------------------------------------------------------------------
+
+/**
+ * Move dinheiro de uma caixinha para outra sem passar pelo extrato: grava um
+ * "resgate" na origem e um "aporte" no destino, ambos sem transacao_id.
+ * Assim o patrimônio total, o total guardado e o rendimento não mudam; só a
+ * divisão entre as caixinhas.
+ */
+export function validarTransferencia(valor: number, saldoOrigem: number, origemId: string, destinoId: string): string | null {
+  if (!destinoId) return "Escolha a caixinha de destino.";
+  if (destinoId === origemId) return "Escolha uma caixinha diferente da de origem.";
+  if (Number.isNaN(valor)) return "Informe o valor.";
+  if (valor <= 0) return "O valor deve ser maior que zero.";
+  if (valor > saldoOrigem + CENTAVO) return "Saldo insuficiente.";
+  return null;
+}
+
+export function montarTransferencia(
+  origem: { id: string; nome: string; saldo: number | string },
+  destino: { id: string; nome: string; saldo: number | string },
+  valor: number,
+  data: string,
+  userId: string
+) {
+  return {
+    historico: [
+      { caixinha_id: origem.id, user_id: userId, tipo: "resgate", valor, data, descricao: `Transferência para ${destino.nome}`, transacao_id: null },
+      { caixinha_id: destino.id, user_id: userId, tipo: "aporte", valor, data, descricao: `Transferência de ${origem.nome}`, transacao_id: null },
+    ],
+    // Arredonda para centavos: evita sobrar 0,0000001 na origem depois de "transferir tudo".
+    novoSaldoOrigem: Math.round((Number(origem.saldo) - valor) * 100) / 100,
+    novoSaldoDestino: Math.round((Number(destino.saldo) + valor) * 100) / 100,
+  };
+}
+
+export async function transferirEntreCaixinhas(
+  origem: { id: string; nome: string; saldo: number | string },
+  destino: { id: string; nome: string; saldo: number | string },
+  valor: number,
+  data: string,
+  userId: string
+) {
+  const { historico, novoSaldoOrigem, novoSaldoDestino } = montarTransferencia(origem, destino, valor, data, userId);
+  // As duas linhas do histórico vão num insert só: ou entram as duas, ou nenhuma.
+  const { error: errH } = await supabase.from("caixinhas_historico").insert(historico);
+  if (errH) throw falha("Erro no histórico: ", errH);
+  const { error: errO } = await supabase.from("caixinhas").update({ saldo: novoSaldoOrigem }).eq("id", origem.id);
+  if (errO) throw falha("Erro ao atualizar a origem: ", errO);
+  const { error: errD } = await supabase.from("caixinhas").update({ saldo: novoSaldoDestino }).eq("id", destino.id);
+  if (errD) throw falha("Erro ao atualizar o destino: ", errD);
+}
+
+/** Movimentações de uma caixinha, da mais recente para a mais antiga. */
+export function movimentacoesDa(caixinhaId: string, historico: any[]) {
+  return historico
+    .filter((h) => h.caixinha_id === caixinhaId)
+    .map((h) => ({ ...h, efeito: h.tipo === "resgate" ? -Number(h.valor) : Number(h.valor), noExtrato: !!h.transacao_id }))
+    .reverse();
+}

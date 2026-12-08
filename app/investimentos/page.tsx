@@ -6,6 +6,7 @@ import { supabase } from "../../lib/supabase";
 import { useRouter } from "next/navigation";
 import { useTheme } from "../ThemeContext";
 import { Linhas, Barras, PALETA } from "../insights/charts";
+import { transferirEntreCaixinhas, validarTransferencia } from "../../lib/investimentos";
 
 const MESES_CURTOS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
@@ -79,6 +80,11 @@ export default function InvestimentosPage() {
   const [aba, setAba] = useState<"ativas" | "arquivadas" | "evolucao">("ativas");
   const [historico, setHistorico] = useState<any[]>([]);
   const [menuCardId, setMenuCardId] = useState<string | null>(null);
+  // Transferência entre caixinhas (sem lançamento no Dashboard)
+  const [transfOrigem, setTransfOrigem] = useState<any>(null);
+  const [transfDestinoId, setTransfDestinoId] = useState("");
+  const [transfValor, setTransfValor] = useState("");
+  const [transfData, setTransfData] = useState(getDatLocal(new Date()));
   const [confirmacao, setConfirmacao] = useState<{
     titulo: string; mensagem: string;
     primarioLabel: string; onPrimario: () => void;
@@ -374,6 +380,28 @@ export default function InvestimentosPage() {
     });
   };
 
+  const abrirTransferencia = (c: any) => {
+    setMenuCardId(null); setTransfOrigem(c); setTransfDestinoId(""); setTransfValor(""); setTransfData(getDatLocal(new Date()));
+  };
+
+  const handleTransferir = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const valor = parseFloat(transfValor.replace(",", "."));
+    const erro = validarTransferencia(valor, Number(transfOrigem.saldo), transfOrigem.id, transfDestinoId);
+    if (erro) { showIsland(erro, "error", "🛑"); return; }
+    const destino = caixinhas.find((c) => c.id === transfDestinoId);
+    setIsSubmitting(true);
+    try {
+      await transferirEntreCaixinhas(transfOrigem, destino, valor, transfData, userId);
+      showIsland(`Transferido para ${destino.nome}.`, "success", "🔁");
+      setTransfOrigem(null);
+    } catch (err: any) {
+      showIsland(err?.message || "Erro ao transferir.", "error", "🛑");
+    }
+    setIsSubmitting(false);
+    carregarDados(false);
+  };
+
   const initialLetterMenu = username ? username.charAt(0).toUpperCase() : email ? email.charAt(0).toUpperCase() : "?";
 
   return (
@@ -622,6 +650,7 @@ export default function InvestimentosPage() {
                                 <div className="fixed inset-0 z-40" onClick={() => setMenuCardId(null)}></div>
                                 <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-100 dark:border-gray-700 z-50 p-1 space-y-0.5">
                                   <button onClick={() => abrirModalEditarCaixinha(c)} className={`${menuItemCls} text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700`}>Editar</button>
+                                  {!arquivada && temSaldo && caixinhas.some((x) => x.ativo !== false && x.id !== c.id) && <button onClick={() => abrirTransferencia(c)} className={`${menuItemCls} text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700`}>Transferir</button>}
                                   {!arquivada && temSaldo && <button onClick={() => confirmarLiquidar(c)} className={`${menuItemCls} text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20`}>Liquidar saldo</button>}
                                   {!arquivada && <button onClick={() => confirmarArquivar(c)} className={`${menuItemCls} text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700`}>Arquivar</button>}
                                   {arquivada && <button onClick={() => reativarCaixinha(c)} className={`${menuItemCls} text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20`}>Reativar</button>}
@@ -864,6 +893,47 @@ export default function InvestimentosPage() {
                     {isSubmitting ? "Processando..." : "Confirmar movimentação"}
                   </button>
                 </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {transfOrigem && (
+          <div className="fixed inset-0 z-[60] flex items-center justify-center p-4">
+            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setTransfOrigem(null)}></div>
+            <div className="relative bg-white dark:bg-gray-800 rounded-3xl shadow-2xl w-full max-w-md border border-gray-100 dark:border-gray-700 animate-in zoom-in-95 duration-200">
+              <div className="px-6 py-5 border-b border-gray-100 dark:border-gray-700 bg-gray-50/80 dark:bg-gray-900/80 flex justify-between items-center rounded-t-3xl">
+                <div>
+                  <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Transferir entre caixinhas</h3>
+                  <p className="text-[11px] font-bold text-gray-600 dark:text-gray-400 mt-1">{transfOrigem.nome} • Saldo atual: {formatarMoeda(Number(transfOrigem.saldo))}</p>
+                </div>
+                <button type="button" onClick={() => setTransfOrigem(null)} className="text-gray-400 dark:text-gray-500 hover:text-gray-900 dark:hover:text-gray-100 text-2xl font-bold self-start">&times;</button>
+              </div>
+              <form onSubmit={handleTransferir} className="p-6 space-y-5">
+                <div className="bg-gray-50 dark:bg-gray-900/40 p-4 rounded-xl border border-gray-100 dark:border-gray-700 text-xs font-bold text-gray-600 dark:text-gray-300 leading-relaxed">O dinheiro muda de caixinha sem gerar lançamento no Dashboard. O Patrimônio total não muda.</div>
+                <div>
+                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Para qual caixinha?</label>
+                  <select required value={transfDestinoId} onChange={(e) => setTransfDestinoId(e.target.value)} className="block w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 p-3 text-sm font-bold text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition">
+                    <option value="">Selecione...</option>
+                    {caixinhas.filter((x) => x.ativo !== false && x.id !== transfOrigem.id).map((x) => (
+                      <option key={x.id} value={x.id}>{x.nome} • {x.banco?.banco || "Cofre físico"} • {formatarMoeda(Number(x.saldo))}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="flex gap-4">
+                  <div className="flex-[2]">
+                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Qual o valor? (R$)</label>
+                    <input type="number" step="0.01" required value={transfValor} onChange={(e) => setTransfValor(e.target.value)} placeholder="0.00" className="block w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 p-3 text-lg font-semibold text-gray-900 dark:text-gray-100 focus:ring-4 focus:border-blue-500 focus:ring-blue-500/20 transition" />
+                    <button type="button" onClick={() => setTransfValor(Number(transfOrigem.saldo).toFixed(2))} className="mt-1 text-xs font-bold text-blue-600 dark:text-blue-400">Transferir tudo</button>
+                  </div>
+                  <div className="flex-1">
+                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Data</label>
+                    <input type="date" required value={transfData} onChange={(e) => setTransfData(e.target.value)} className="block w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 p-3 text-sm font-bold text-gray-900 dark:text-gray-100 focus:ring-4 focus:border-blue-500 focus:ring-blue-500/20 transition" />
+                  </div>
+                </div>
+                <button type="submit" disabled={isSubmitting} className="w-full py-4 rounded-xl text-white font-semibold tracking-wide transition shadow-md active:scale-[0.97] disabled:opacity-50 bg-blue-600 hover:bg-blue-700">
+                  {isSubmitting ? "Processando..." : "Confirmar transferência"}
+                </button>
               </form>
             </div>
           </div>

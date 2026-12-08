@@ -10,8 +10,8 @@ import { Avatar } from "./GestaoBancaria";
 import { CartaoGrafico, Legenda } from "./InsightsSecoes";
 import { Linhas, Barras } from "../../insights/charts";
 import { PALETA } from "../../../lib/insights";
-import { brl, dataLocal } from "../_lib/formatar";
-import { CENTAVO, lerValor, validarAcao, type TipoAcao, calcularEvolucao } from "../../../lib/investimentos";
+import { brl, dataBR, dataLocal } from "../_lib/formatar";
+import { CENTAVO, lerValor, validarAcao, validarTransferencia, movimentacoesDa, type TipoAcao, calcularEvolucao } from "../../../lib/investimentos";
 
 const campo = "w-full rounded-[var(--nova-radius-md)] border bg-[var(--nova-bg-elevated)] px-4 py-2.5 text-[15px] text-[var(--nova-ink)] outline-none focus:border-[var(--nova-accent)]";
 const rotulo = "block text-[13px] font-semibold text-[var(--nova-ink)] mb-1.5";
@@ -224,6 +224,104 @@ export function FormularioAcao({ caixinha, tipoInicial, contas, bancos, mapPerfi
 }
 
 /* ------------------------------------------------------------------ */
+/* Transferir entre caixinhas                                           */
+/* ------------------------------------------------------------------ */
+
+export function FormularioTransferencia({ origem, destinos, salvando, erro, aoSalvar, aoCancelar }: {
+  origem: any; destinos: any[]; salvando: boolean; erro: string | null;
+  aoSalvar: (destino: any, valor: number, data: string) => void; aoCancelar: () => void;
+}) {
+  const uid = useId();
+  const saldo = Number(origem.saldo);
+  const [destinoId, setDestinoId] = useState("");
+  const [valor, setValor] = useState("");
+  const [data, setData] = useState(dataLocal(new Date()));
+  const [tentou, setTentou] = useState(false);
+  const numero = lerValor(valor);
+  const problema = validarTransferencia(numero, saldo, origem.id, destinoId);
+  const erroDestino = tentou && problema?.includes("caixinha") ? problema : null;
+  const erroValor = tentou && problema && !erroDestino ? problema : null;
+  const destino = destinos.find((d) => d.id === destinoId);
+
+  const enviar = (e: React.FormEvent) => {
+    e.preventDefault();
+    setTentou(true);
+    if (problema || !data || !destino) return;
+    aoSalvar(destino, numero, data);
+  };
+
+  return (
+    <form onSubmit={enviar} className="space-y-4" noValidate>
+      <div className="pr-10">
+        <h3 className="text-[22px] font-semibold text-[var(--nova-ink)]">Transferir</h3>
+        <p className="text-[13px] text-[var(--nova-ink-soft)] truncate">De {origem.nome} · saldo de {brl(saldo)}</p>
+      </div>
+      <p className="text-[13px] leading-relaxed text-[var(--nova-ink-soft)]">O dinheiro muda de caixinha sem passar pela conta: o extrato e o patrimônio total não mudam. A transferência fica registrada nas movimentações das duas caixinhas.</p>
+      <div>
+        <label htmlFor={`${uid}-dest`} className={rotulo}>Para qual caixinha</label>
+        <select id={`${uid}-dest`} className={`${campo} ${borda(erroDestino)}`} value={destinoId} onChange={(e) => setDestinoId(e.target.value)}>
+          <option value="">Escolha a caixinha</option>
+          {destinos.map((d) => <option key={d.id} value={d.id}>{d.nome} · {nomeLocal(d)} · {brl(Number(d.saldo))}</option>)}
+        </select>
+        <Erro texto={erroDestino} />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label htmlFor={`${uid}-valor`} className={rotulo}>Valor</label>
+          <input id={`${uid}-valor`} className={`${campo} ${borda(erroValor)} tabular-nums`} value={valor} onChange={(e) => setValor(e.target.value)} inputMode="decimal" placeholder="0,00" autoComplete="off" />
+        </div>
+        <div>
+          <label htmlFor={`${uid}-data`} className={rotulo}>Data</label>
+          <input id={`${uid}-data`} type="date" className={`${campo} ${borda(tentou && !data ? "x" : null)} px-3`} value={data} onChange={(e) => setData(e.target.value)} />
+        </div>
+      </div>
+      <div className="-mt-2">
+        <Erro texto={erroValor} />
+        <button type="button" onClick={() => setValor(saldo.toFixed(2).replace(".", ","))} className="mt-1 min-h-[32px] text-[13px] font-semibold text-[var(--nova-accent)]">Transferir tudo ({brl(saldo)})</button>
+      </div>
+      <Erro texto={erro} />
+      <div className="flex gap-3 pt-1">
+        <Button type="button" variante="secondary" className="flex-1" onClick={aoCancelar} disabled={salvando}>Cancelar</Button>
+        <Button type="submit" className="flex-1" disabled={salvando}>{salvando ? "Salvando…" : "Transferir"}</Button>
+      </div>
+    </form>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Movimentações de uma caixinha                                        */
+/* ------------------------------------------------------------------ */
+
+export function ListaMovimentacoes({ caixinha, historico }: { caixinha: any; historico: any[] }) {
+  const itens = movimentacoesDa(caixinha.id, historico);
+  return (
+    <div>
+      <div className="pr-10">
+        <h3 className="text-[22px] font-semibold text-[var(--nova-ink)] truncate">{caixinha.nome}</h3>
+        <p className="text-[13px] text-[var(--nova-ink-soft)]">Movimentações · saldo de {brl(Number(caixinha.saldo))}</p>
+      </div>
+      {itens.length === 0 ? (
+        <p className="mt-4 text-[14px] text-[var(--nova-ink-faint)]">Nenhuma movimentação ainda.</p>
+      ) : (
+        <ul className="mt-3 max-h-[60vh] overflow-y-auto">
+          {itens.map((m, i) => (
+            <li key={m.id || i} className="flex items-center justify-between gap-3 py-2.5 border-t border-[var(--nova-ink-hairline)] first:border-t-0">
+              <div className="min-w-0">
+                <p className="text-[14px] text-[var(--nova-ink)] truncate">{m.descricao || (m.tipo === "rendimento" ? "Rendimento" : m.tipo === "aporte" ? "Aporte" : "Resgate")}</p>
+                <p className="text-[12px] text-[var(--nova-ink-faint)]">{dataBR(m.data)}{m.noExtrato ? " · no extrato" : ""}</p>
+              </div>
+              <span className={`shrink-0 tabular-nums text-[14px] font-medium ${m.efeito >= 0 ? "text-[var(--nova-success)]" : "text-[var(--nova-danger)]"}`}>
+                {m.efeito >= 0 ? "+" : "−"}{brl(Math.abs(m.efeito))}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
 /* Mais opções: editar, liquidar, arquivar, excluir                     */
 /* ------------------------------------------------------------------ */
 
@@ -238,9 +336,9 @@ function Confirmacao({ texto, perigo, children }: { texto: string; perigo?: bool
   );
 }
 
-export function PainelOpcoes({ caixinha, processando, erro, aoEditar, aoLiquidar, aoArquivar, aoReativar, aoExcluir }: {
-  caixinha: any; processando: boolean; erro: string | null;
-  aoEditar: () => void; aoLiquidar: () => void; aoArquivar: (liquidarAntes: boolean) => void; aoReativar: () => void; aoExcluir: () => void;
+export function PainelOpcoes({ caixinha, processando, erro, podeTransferir, aoTransferir, aoVerMovimentacoes, aoEditar, aoLiquidar, aoArquivar, aoReativar, aoExcluir }: {
+  caixinha: any; processando: boolean; erro: string | null; podeTransferir: boolean;
+  aoTransferir: () => void; aoVerMovimentacoes: () => void; aoEditar: () => void; aoLiquidar: () => void; aoArquivar: (liquidarAntes: boolean) => void; aoReativar: () => void; aoExcluir: () => void;
 }) {
   const [pergunta, setPergunta] = useState<Pergunta>(null);
   const arquivada = caixinha.ativo === false;
@@ -257,6 +355,8 @@ export function PainelOpcoes({ caixinha, processando, erro, aoEditar, aoLiquidar
       </div>
 
       <div>
+        {!arquivada && temSaldo && podeTransferir && <button type="button" className={`${item} text-[var(--nova-ink)]`} onClick={aoTransferir}>Transferir para outra caixinha</button>}
+        <button type="button" className={`${item} text-[var(--nova-ink)]`} onClick={aoVerMovimentacoes}>Ver movimentações</button>
         <button type="button" className={`${item} text-[var(--nova-ink)]`} onClick={aoEditar}>Editar nome e banco</button>
         {!arquivada && temSaldo && <button type="button" className={`${item} text-[var(--nova-ink)]`} onClick={() => setPergunta("liquidar")} aria-expanded={pergunta === "liquidar"}>Zerar saldo que sobrou</button>}
         {!arquivada && <button type="button" className={`${item} text-[var(--nova-ink)]`} onClick={() => setPergunta("arquivar")} aria-expanded={pergunta === "arquivar"}>Arquivar</button>}

@@ -20,7 +20,7 @@ export function useInvestimentos() {
   const recarregar = useCallback(async () => {
     const [cx, hist, bc, ct] = await Promise.all([
       buscarTodas(() => supabase.from("caixinhas").select("*, banco:contas_bancarias(nome, banco, autor_nome)").order("criado_em", { ascending: false }).order("id")),
-      buscarTodas(() => supabase.from("caixinhas_historico").select("caixinha_id, tipo, valor, data").order("data", { ascending: true }).order("id")),
+      buscarTodas(() => supabase.from("caixinhas_historico").select("id, caixinha_id, tipo, valor, data, descricao, transacao_id").order("data", { ascending: true }).order("id")),
       supabase.from("contas_bancarias").select("*").eq("ativo", true).order("nome"),
       supabase.from("contas").select("*, banco_vinculado:contas_bancarias(banco)").in("tipo", ["corrente", "dinheiro"]).eq("ativo", true).order("nome"),
     ]);

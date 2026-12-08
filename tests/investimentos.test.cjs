@@ -118,3 +118,40 @@ test('caixinha e liquidação no formato da Clássica', () => {
   eq(L.montarCaixinha('Viagem', 'b1', 'u1', 'ana'), { user_id: 'u1', autor_nome: 'ana', nome: 'Viagem', banco_id: 'b1' });
   eq(L.montarLiquidacao({ id: 'c1', saldo: '12.34' }, 'u1', '2026-12-08'), { caixinha_id: 'c1', user_id: 'u1', tipo: 'rendimento', valor: -12.34, data: '2026-12-08', descricao: 'Liquidação de saldo residual', transacao_id: null });
 });
+
+test('transferência: resgate na origem e aporte no destino, sem extrato', () => {
+  const o = { id: 'o', nome: 'Caixinha Nubank', saldo: '1000.10' };
+  const d = { id: 'd', nome: 'CDB Y', saldo: '50' };
+  const t = L.montarTransferencia(o, d, 1000.1, '2026-12-08', 'u1');
+  eq(t.historico, [
+    { caixinha_id: 'o', user_id: 'u1', tipo: 'resgate', valor: 1000.1, data: '2026-12-08', descricao: 'Transferência para CDB Y', transacao_id: null },
+    { caixinha_id: 'd', user_id: 'u1', tipo: 'aporte', valor: 1000.1, data: '2026-12-08', descricao: 'Transferência de Caixinha Nubank', transacao_id: null },
+  ]);
+  assert.equal(t.novoSaldoOrigem, 0);
+  assert.equal(t.novoSaldoDestino, 1050.1);
+});
+
+test('transferência não muda patrimônio, total guardado nem rendimento', () => {
+  const hoje = new Date(2026, 11, 8);
+  for (let semente = 1; semente <= 30; semente++) {
+    const { caixinhas, historico } = gerar(semente);
+    const antes = L.calcularEvolucao(caixinhas, historico, CORES, hoje);
+    const t = L.montarTransferencia(caixinhas[0], caixinhas[1], 123.45, '2026-12-01', 'u1');
+    const depois = L.calcularEvolucao(caixinhas, [...historico, ...t.historico], CORES, hoje);
+    for (const k of ['patrimonioAtual', 'totalAportado', 'totalRendido']) assert.ok(Math.abs(antes[k] - depois[k]) < 1e-6, `${k} ${semente}`);
+  }
+});
+
+test('validação da transferência', () => {
+  assert.equal(L.validarTransferencia(10, 100, 'a', ''), 'Escolha a caixinha de destino.');
+  assert.equal(L.validarTransferencia(10, 100, 'a', 'a'), 'Escolha uma caixinha diferente da de origem.');
+  assert.equal(L.validarTransferencia(NaN, 100, 'a', 'b'), 'Informe o valor.');
+  assert.equal(L.validarTransferencia(0, 100, 'a', 'b'), 'O valor deve ser maior que zero.');
+  assert.equal(L.validarTransferencia(100.02, 100, 'a', 'b'), 'Saldo insuficiente.');
+  assert.equal(L.validarTransferencia(100, 100, 'a', 'b'), null);
+});
+
+test('movimentações: mais recente primeiro, com sinal', () => {
+  const h = [{ caixinha_id: 'a', tipo: 'aporte', valor: '10', data: '2026-01-01', transacao_id: 't1' }, { caixinha_id: 'b', tipo: 'aporte', valor: '5', data: '2026-01-02' }, { caixinha_id: 'a', tipo: 'resgate', valor: '3', data: '2026-02-01', transacao_id: null }];
+  eq(L.movimentacoesDa('a', h).map((m) => [m.data, m.efeito, m.noExtrato]), [['2026-02-01', -3, false], ['2026-01-01', 10, true]]);
+});

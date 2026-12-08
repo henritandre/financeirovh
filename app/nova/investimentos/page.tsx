@@ -6,13 +6,13 @@ import { useSessao } from "../../../lib/hooks/useSessao";
 import { usePerfis } from "../../../lib/hooks/usePerfis";
 import { useInvestimentos } from "../../../lib/hooks/useInvestimentos";
 import {
-  autorDe, calcularEvolucao, definirArquivada, excluirCaixinha, liquidarCaixinha, registrarAcao, resumoCaixinhas, salvarCaixinha, usuariosDisponiveis,
+  autorDe, calcularEvolucao, definirArquivada, excluirCaixinha, liquidarCaixinha, registrarAcao, resumoCaixinhas, salvarCaixinha, transferirEntreCaixinhas, usuariosDisponiveis,
   type TipoAcao,
 } from "../../../lib/investimentos";
 import { PALETA } from "../../../lib/insights";
 import { Cabecalho } from "../_components/Cabecalho";
 import { Avatar } from "../_components/GestaoBancaria";
-import { CartaoCaixinha, EvolucaoPatrimonio, FormularioAcao, FormularioCaixinha, PainelOpcoes } from "../_components/Patrimonio";
+import { CartaoCaixinha, EvolucaoPatrimonio, FormularioAcao, FormularioCaixinha, FormularioTransferencia, ListaMovimentacoes, PainelOpcoes } from "../_components/Patrimonio";
 import { Surface } from "../_ui/Surface";
 import { Button } from "../_ui/Button";
 import { SegmentedControl } from "../_ui/SegmentedControl";
@@ -26,6 +26,8 @@ type Overlay =
   | { tipo: "caixinha"; caixinha: any | null }
   | { tipo: "acao"; caixinha: any; acao: TipoAcao }
   | { tipo: "opcoes"; caixinha: any }
+  | { tipo: "transferir"; caixinha: any }
+  | { tipo: "movimentacoes"; caixinha: any }
   | null;
 
 /** Gestão de patrimônio (caixinhas) na UI Nova: mesmas regras da Clássica (lib/investimentos.ts). */
@@ -223,6 +225,9 @@ export default function NovaInvestimentosPage() {
             caixinha={overlay.caixinha}
             processando={salvando}
             erro={erroSheet}
+            podeTransferir={caixinhas.some((c) => c.ativo !== false && c.id !== overlay.caixinha.id)}
+            aoTransferir={() => abrir({ tipo: "transferir", caixinha: overlay.caixinha })}
+            aoVerMovimentacoes={() => abrir({ tipo: "movimentacoes", caixinha: overlay.caixinha })}
             aoEditar={() => abrir({ tipo: "caixinha", caixinha: overlay.caixinha })}
             aoLiquidar={() => executar(() => liquidarCaixinha(overlay.caixinha, sessao.userId, hoje()), "Saldo zerado.")}
             aoArquivar={(liquidarAntes) => executar(async () => {
@@ -233,6 +238,18 @@ export default function NovaInvestimentosPage() {
             aoExcluir={() => executar(() => excluirCaixinha(overlay.caixinha.id), "Caixinha excluída.")}
           />
         )}
+        {overlay?.tipo === "transferir" && (
+          <FormularioTransferencia
+            key={`transf-${overlay.caixinha.id}`}
+            origem={overlay.caixinha}
+            destinos={caixinhas.filter((c) => c.ativo !== false && c.id !== overlay.caixinha.id)}
+            salvando={salvando}
+            erro={erroSheet}
+            aoCancelar={fechar}
+            aoSalvar={(destino, valor, data) => executar(() => transferirEntreCaixinhas(overlay.caixinha, destino, valor, data, sessao.userId), `Transferido para ${destino.nome}.`)}
+          />
+        )}
+        {overlay?.tipo === "movimentacoes" && <ListaMovimentacoes key={`mov-${overlay.caixinha.id}`} caixinha={overlay.caixinha} historico={historico} />}
       </Sheet>
     </div>
   );
