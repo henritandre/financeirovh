@@ -21,7 +21,8 @@ import { SaldoHero } from "../_components/SaldoHero";
 import { Bancos } from "../_components/Bancos";
 import { Cartoes } from "../_components/Cartoes";
 import { ResumoPeriodo } from "../_components/ResumoPeriodo";
-import { Extrato } from "../_components/Extrato";
+import { PainelLancamentos } from "../_components/PainelLancamentos";
+import { lerApenasAbertos } from "../../../lib/parcelamentos";
 import { DetalheLancamento } from "../_components/DetalheLancamento";
 import { FormularioLancamento, type DadosFormulario } from "../_components/FormularioLancamento";
 import { ModalAuditoria } from "../_components/ModalAuditoria";
@@ -59,19 +60,21 @@ export default function NovaDashboardPage() {
   const [apenasCartoesComFatura, setApenasCartoesComFatura] = useState(true);
   const [bancoEvolucaoDias, setBancoEvolucaoDias] = useState(30);
   const [bancoLancamentosQtd, setBancoLancamentosQtd] = useState(5);
+  const [parcelamentosApenasAbertos, setParcelamentosApenasAbertos] = useState(false);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [salvando, setSalvando] = useState(false);
   const [motivosFrequentes, setMotivosFrequentes] = useState<string[]>([]);
 
   useEffect(() => {
     if (!sessao.userId) return;
-    buscarParametros(sessao.userId, ["qtd_faturas_visiveis", "qtd_faturas_historico", "cartoes_apenas_com_fatura", "banco_evolucao_dias", "banco_lancamentos_qtd"])
+    buscarParametros(sessao.userId, ["qtd_faturas_visiveis", "qtd_faturas_historico", "cartoes_apenas_com_fatura", "banco_evolucao_dias", "banco_lancamentos_qtd", "parcelamentos_apenas_abertos"])
       .then((p) => {
         if (p.qtd_faturas_visiveis) setQtdFaturasVisiveis(Number(p.qtd_faturas_visiveis));
         if (p.qtd_faturas_historico) setQtdFaturasHistorico(Number(p.qtd_faturas_historico));
         if (p.cartoes_apenas_com_fatura !== undefined) setApenasCartoesComFatura(p.cartoes_apenas_com_fatura !== false && p.cartoes_apenas_com_fatura !== "false");
         if (p.banco_evolucao_dias) setBancoEvolucaoDias(Number(p.banco_evolucao_dias));
         if (p.banco_lancamentos_qtd) setBancoLancamentosQtd(Number(p.banco_lancamentos_qtd));
+        setParcelamentosApenasAbertos(lerApenasAbertos(p.parcelamentos_apenas_abertos));
       })
       .catch(() => {});
   }, [sessao.userId]);
@@ -215,7 +218,7 @@ export default function NovaDashboardPage() {
             </div>
             <div className="lg:col-span-2 space-y-7 lg:sticky lg:top-20">
               <ResumoPeriodo resumo={resumo} />
-              <Extrato itens={extrato} onAbrir={abrirDetalhe} mapPerfis={mapPerfis} />
+              <PainelLancamentos ultimos={extrato} todas={transacoes} apenasAbertos={parcelamentosApenasAbertos} onAbrir={abrirDetalhe} mapPerfis={mapPerfis} />
             </div>
           </div>
         )}
