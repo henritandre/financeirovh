@@ -13,7 +13,7 @@ type Lanc = LancamentoBuscavel & { id: string; data: string; descricao: string; 
 type Face = "lancamentos" | "parcelamentos";
 
 const PASSO_RESULTADOS = 30;
-const PERSPECTIVA = "perspective(1400px)";
+const PASSO_PARCELAMENTOS = 6;
 
 /**
  * Card de "Últimos lançamentos" que vira (flip no eixo vertical, da direita
@@ -39,8 +39,12 @@ export function PainelLancamentos<T extends Lanc>({
   const [buscaAberta, setBuscaAberta] = useState(false);
   const [busca, setBusca] = useState("");
   const [limite, setLimite] = useState(PASSO_RESULTADOS);
+  const [limiteParcelamentos, setLimiteParcelamentos] = useState(PASSO_PARCELAMENTOS);
   const [expandidoId, setExpandidoId] = useState<string | null>(null);
-  const cartaoRef = useRef<HTMLDivElement>(null);
+  const [destino, setDestino] = useState<Face | null>(null);
+  const caixaRef = useRef<HTMLDivElement>(null);
+  const rotorRef = useRef<HTMLDivElement>(null);
+  const versoRef = useRef<HTMLDivElement>(null);
   const virando = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -56,41 +60,44 @@ export function PainelLancamentos<T extends Lanc>({
 
   const virarPara = async (para: Face) => {
     if (para === face || virando.current) return;
-    const el = cartaoRef.current;
     setLimite(PASSO_RESULTADOS);
-    if (!el || prefereMenosMovimento() || typeof el.animate !== "function") {
+    const caixa = caixaRef.current;
+    if (!caixa || prefereMenosMovimento() || typeof caixa.animate !== "function") {
       setFace(para);
       return;
     }
     virando.current = true;
-    // Ida para Parcelamentos: a borda direita vem para frente e cruza para a esquerda (rotateY negativo).
-    // Volta: o mesmo movimento ao contrário.
-    const sentido = para === "parcelamentos" ? -1 : 1;
-    try {
-      const saida = el.animate(
-        [
-          { transform: `${PERSPECTIVA} rotateY(0deg)`, filter: "brightness(1)" },
-          { transform: `${PERSPECTIVA} rotateY(${90 * sentido}deg)`, filter: "brightness(0.92)" },
-        ],
-        { duration: 240, easing: "cubic-bezier(0.55, 0, 0.8, 0.35)", fill: "forwards" }
-      );
-      await saida.finished;
-      flushSync(() => setFace(para));
-      const entrada = el.animate(
-        [
-          { transform: `${PERSPECTIVA} rotateY(${-90 * sentido}deg)`, filter: "brightness(0.92)" },
-          { transform: `${PERSPECTIVA} rotateY(${4 * sentido}deg)`, filter: "brightness(1)", offset: 0.75 },
-          { transform: `${PERSPECTIVA} rotateY(0deg)`, filter: "brightness(1)" },
-        ],
-        { duration: 420, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" }
-      );
-      saida.cancel();
-      await entrada.finished;
-    } catch {
-      setFace(para);
-    } finally {
+    const alturaAntes = caixa.getBoundingClientRect().height;
+    // Monta as duas faces: a atual na frente e o destino no verso (girado 180°).
+    flushSync(() => setDestino(para));
+    const rotor = rotorRef.current;
+    const verso = versoRef.current;
+    if (!rotor || !verso) {
+      flushSync(() => { setFace(para); setDestino(null); });
       virando.current = false;
+      return;
     }
+    const alturaDepois = verso.getBoundingClientRect().height;
+    // Perspectiva proporcional ao tamanho do card, para um card alto não distorcer.
+    caixa.style.perspective = `${Math.max(1800, Math.max(alturaAntes, alturaDepois) * 3)}px`;
+    // Ida para Parcelamentos: a borda direita vem para frente e cruza para a esquerda. Volta: o contrário.
+    const fim = para === "parcelamentos" ? -180 : 180;
+    const tempo = { duration: 620, easing: "cubic-bezier(0.45, 0, 0.2, 1)" };
+    try {
+      await Promise.all([
+        rotor.animate([{ transform: "rotateY(0deg)" }, { transform: `rotateY(${fim}deg)` }], { ...tempo, fill: "forwards" }).finished,
+        caixa.animate([{ height: `${alturaAntes}px` }, { height: `${alturaDepois}px` }], tempo).finished,
+      ]);
+    } catch {
+      // animação interrompida: só termina a troca
+    }
+    flushSync(() => {
+      setFace(para);
+      setDestino(null);
+    });
+    rotor.getAnimations().forEach((a) => a.cancel());
+    caixa.style.perspective = "";
+    virando.current = false;
   };
 
   const fecharBusca = () => {
@@ -99,7 +106,24 @@ export function PainelLancamentos<T extends Lanc>({
     setLimite(PASSO_RESULTADOS);
   };
 
-  const titulo = face === "parcelamentos" ? "Parcelamentos" : buscando ? "Lançamentos encontrados" : "Últimos lançamentos";
+  const conteudoDa = (f: Face) =>
+    f === "lancamentos" ? (
+      <ListaLancamentos itens={buscando ? resultados : ultimos} limite={buscando ? limite : undefined} onMais={() => setLimite((l) => l + PASSO_RESULTADOS)} vazio={buscando ? "Nenhum lançamento encontrado." : "Nada lançado neste mês."} onAbrir={onAbrir} mapPerfis={mapPerfis} />
+    ) : (
+      <ListaParcelamentos
+        grupos={gruposVisiveis}
+        limite={buscando ? undefined : limiteParcelamentos}
+        onMais={() => setLimiteParcelamentos((l) => l + PASSO_PARCELAMENTOS)}
+        vazio={buscando ? "Nenhum parcelamento encontrado." : apenasAbertos ? "Nenhum parcelamento em aberto." : "Nenhum parcelamento ainda."}
+        expandidoId={expandidoId}
+        onExpandir={(id) => setExpandidoId((atual) => (atual === id ? null : id))}
+        onAbrir={onAbrir}
+      />
+    );
+
+  // Durante o giro o cabeçalho já mostra a face de destino.
+  const faceAlvo = destino ?? face;
+  const titulo = faceAlvo === "parcelamentos" ? "Parcelamentos" : buscando ? "Lançamentos encontrados" : "Últimos lançamentos";
 
   return (
     <section>
@@ -127,7 +151,7 @@ export function PainelLancamentos<T extends Lanc>({
             onClick={() => virarPara(face === "lancamentos" ? "parcelamentos" : "lancamentos")}
             className="nova-text-link text-[var(--nova-accent)] px-1"
           >
-            {face === "lancamentos" ? "Parcelamentos" : "Lançamentos"}
+            {faceAlvo === "lancamentos" ? "Parcelamentos" : "Lançamentos"}
           </button>
         </div>
       </div>
@@ -151,9 +175,9 @@ export function PainelLancamentos<T extends Lanc>({
               onKeyDown={(e) => {
                 if (e.key === "Escape") fecharBusca();
               }}
-              placeholder={face === "parcelamentos" ? "Buscar parcelamento" : "Descrição, valor, banco ou categoria"}
-              aria-label={face === "parcelamentos" ? "Buscar parcelamento" : "Buscar lançamentos"}
-              className="w-full h-10 rounded-xl pl-10 pr-3 text-[14px] bg-[var(--nova-ink-hairline)] text-[var(--nova-ink)] placeholder:text-[var(--nova-ink-faint)] outline-none focus:ring-2 focus:ring-[color-mix(in_srgb,var(--nova-accent)_35%,transparent)] [&::-webkit-search-cancel-button]:hidden"
+              placeholder={faceAlvo === "parcelamentos" ? "Buscar parcelamento" : "Descrição, valor, banco ou categoria"}
+              aria-label={faceAlvo === "parcelamentos" ? "Buscar parcelamento" : "Buscar lançamentos"}
+              className="nova-busca-campo w-full h-10 rounded-xl pl-10 pr-3 text-[14px] text-[var(--nova-ink)] placeholder:text-[var(--nova-ink-faint)] [&::-webkit-search-cancel-button]:hidden"
             />
           </div>
           {buscando && (
@@ -166,20 +190,17 @@ export function PainelLancamentos<T extends Lanc>({
         </div>
       </div>
 
-      <div ref={cartaoRef} className="nova-flip" style={{ transformOrigin: "50% 50%", backfaceVisibility: "hidden" }}>
-        <Surface className="overflow-hidden">
-          {face === "lancamentos" ? (
-            <ListaLancamentos itens={buscando ? resultados : ultimos} limite={buscando ? limite : undefined} onMais={() => setLimite((l) => l + PASSO_RESULTADOS)} vazio={buscando ? "Nenhum lançamento encontrado." : "Nada lançado neste mês."} onAbrir={onAbrir} mapPerfis={mapPerfis} />
-          ) : (
-            <ListaParcelamentos
-              grupos={gruposVisiveis}
-              vazio={buscando ? "Nenhum parcelamento encontrado." : apenasAbertos ? "Nenhum parcelamento em aberto." : "Nenhum parcelamento ainda."}
-              expandidoId={expandidoId}
-              onExpandir={(id) => setExpandidoId((atual) => (atual === id ? null : id))}
-              onAbrir={onAbrir}
-            />
+      <div ref={caixaRef} className={`relative ${destino ? "nova-flip-ativo" : ""}`}>
+        <div ref={rotorRef} className="nova-flip-rotor">
+          <div className="nova-flip-face">
+            <Surface className="overflow-hidden">{conteudoDa(face)}</Surface>
+          </div>
+          {destino && (
+            <div ref={versoRef} className="nova-flip-face nova-flip-verso">
+              <Surface className="overflow-hidden">{conteudoDa(destino)}</Surface>
+            </div>
           )}
-        </Surface>
+        </div>
       </div>
     </section>
   );
@@ -218,12 +239,16 @@ function ListaLancamentos<T extends Lanc>({
 
 function ListaParcelamentos<T extends Lanc>({
   grupos,
+  limite,
+  onMais,
   vazio,
   expandidoId,
   onExpandir,
   onAbrir,
 }: {
   grupos: GrupoParcelamento<T>[];
+  limite?: number;
+  onMais: () => void;
   vazio: string;
   expandidoId: string | null;
   onExpandir: (id: string) => void;
@@ -232,7 +257,7 @@ function ListaParcelamentos<T extends Lanc>({
   if (grupos.length === 0) return <p className="text-center py-8 text-sm text-[var(--nova-ink-faint)]">{vazio}</p>;
   return (
     <>
-      {grupos.map((g, i) => {
+      {(limite ? grupos.slice(0, limite) : grupos).map((g, i) => {
         const aberto = expandidoId === g.id;
         const pagas = g.itens.length - g.parcelasRestantes;
         const progresso = g.totalParcelas > 0 ? Math.min(1, pagas / g.totalParcelas) : 1;
@@ -303,6 +328,11 @@ function ListaParcelamentos<T extends Lanc>({
           </div>
         );
       })}
+      {limite !== undefined && grupos.length > limite && (
+        <button type="button" onClick={onMais} className="w-full py-3 text-[13px] font-semibold text-[var(--nova-accent)] border-t border-[var(--nova-ink-hairline)] hover:bg-[var(--nova-ink-hairline)] transition-colors">
+          Mostrar mais ({grupos.length - limite})
+        </button>
+      )}
     </>
   );
 }
