@@ -13,7 +13,7 @@ import { useFaturasCartao } from "../../../lib/hooks/useFaturasCartao";
 import { buscarParametros } from "../../../lib/hooks/useParametros";
 import { calcularFaturas } from "../../../lib/faturas";
 import { criarLancamento, editarLancamento, excluirLancamento, buscarMotivosFrequentes } from "../../../lib/hooks/useLancamentos";
-import { usarPressao } from "../_ui/motion";
+import { usePressao } from "../_ui/motion";
 import { Sheet } from "../_ui/Sheet";
 import { useNovaToast, Toast } from "../_ui/Toast";
 import { Cabecalho } from "../_components/Cabecalho";
@@ -28,13 +28,14 @@ import { ModalAuditoria } from "../_components/ModalAuditoria";
 import { PixSheet } from "../_components/PixSheet";
 import { DetalheBanco } from "../_components/DetalheBanco";
 import { PainelFaturas } from "../_components/PainelFaturas";
+import type { Transacao } from "../../../lib/tipos";
 
 type Overlay =
   | { tipo: "novo" }
-  | { tipo: "detalhe"; transacao: any }
-  | { tipo: "editar"; transacao: any }
-  | { tipo: "confirmarEdicao"; transacao: any; dados: DadosFormulario }
-  | { tipo: "confirmarExclusao"; transacao: any }
+  | { tipo: "detalhe"; transacao: Transacao }
+  | { tipo: "editar"; transacao: Transacao }
+  | { tipo: "confirmarEdicao"; transacao: Transacao; dados: DadosFormulario }
+  | { tipo: "confirmarExclusao"; transacao: Transacao }
   | { tipo: "pix" }
   | { tipo: "detalheBanco"; nome: string; contaIds: string[] }
   | { tipo: "fatura"; cartaoId: string; competencia: string | null }
@@ -103,7 +104,7 @@ export default function NovaDashboardPage() {
     };
     queueMicrotask(abrir);
   }, [carregando, sessao.userId, transacoes, mostrar]);
-  const abrirDetalhe = (t: any) => setOverlay({ tipo: "detalhe", transacao: t });
+  const abrirDetalhe = (t: Transacao) => setOverlay({ tipo: "detalhe", transacao: t });
 
   const abrirDetalheBanco = (id: string, nome: string) => {
     const contaIds =
@@ -113,7 +114,7 @@ export default function NovaDashboardPage() {
     setOverlay({ tipo: "detalheBanco", nome, contaIds });
   };
 
-  const abrirEditar = (t: any) => {
+  const abrirEditar = (t: Transacao) => {
     if (t.user_id !== sessao.userId) {
       mostrar("Apenas o autor pode editar este lançamento.", "error");
       return;
@@ -121,7 +122,7 @@ export default function NovaDashboardPage() {
     setOverlay({ tipo: "editar", transacao: t });
   };
 
-  const pedirExclusao = async (t: any) => {
+  const pedirExclusao = async (t: Transacao) => {
     const motivos = await buscarMotivosFrequentes(sessao.userId, "transacoes_excluidas").catch(() => []);
     setMotivosFrequentes(motivos);
     setOverlay({ tipo: "confirmarExclusao", transacao: t });
@@ -143,8 +144,8 @@ export default function NovaDashboardPage() {
       fecharOverlay();
       recarregarTransacoes();
       recarregarContas();
-    } catch (e: any) {
-      mostrar("Erro ao salvar: " + e.message, "error");
+    } catch (e) {
+      mostrar("Erro ao salvar: " + (e as Error).message, "error");
     } finally {
       setSalvando(false);
     }
@@ -165,8 +166,8 @@ export default function NovaDashboardPage() {
       fecharOverlay();
       recarregarTransacoes();
       recarregarContas();
-    } catch (e: any) {
-      mostrar("Erro ao atualizar: " + e.message, "error");
+    } catch (e) {
+      mostrar("Erro ao atualizar: " + (e as Error).message, "error");
     } finally {
       setSalvando(false);
     }
@@ -181,8 +182,8 @@ export default function NovaDashboardPage() {
       fecharOverlay();
       recarregarTransacoes();
       recarregarContas();
-    } catch (e: any) {
-      mostrar("Erro ao excluir: " + e.message, "error");
+    } catch (e) {
+      mostrar("Erro ao excluir: " + (e as Error).message, "error");
     } finally {
       setSalvando(false);
     }
@@ -294,7 +295,7 @@ export default function NovaDashboardPage() {
 
 function BotaoFlutuante({ onClick }: { onClick: () => void }) {
   const ref = useRef<HTMLButtonElement>(null);
-  usarPressao(ref, true, 0.9);
+  usePressao(ref, true, 0.9);
   return (
     <button
       ref={ref}

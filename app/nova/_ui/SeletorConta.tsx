@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { identidadeBanco } from "../_lib/identidadeBanco";
+import type { Banco } from "../../../lib/tipos";
 
 export interface ContaOpcao {
   id: string; nome: string; tipo: string; autor_nome?: string;
@@ -107,6 +108,7 @@ function SeletorPesquisavel({ rotulo, valor, onSelecionar, opcoes, placeholder =
       </div>}
       <span aria-hidden="true">{aberto ? "⌃" : "⌄"}</span>
     </div>
+    {/* eslint-disable react-hooks/refs -- o portal precisa do nó do campo para achar o tema (.nova-root/.classic-root); só lê, nunca escreve no ref. */}
     {aberto && campo.current && createPortal(
       <div ref={lista} id={`${id}-list`} role="listbox" aria-label={rotulo} className="nova-search-results" style={posicao} onMouseDown={e => e.preventDefault()}>
         {resultados.length === 0 && <p className="p-4 text-sm text-[var(--nova-ink-soft)]" role="status">Nenhuma conta encontrada. Tente o banco, PIX ou final do cartão.</p>}
@@ -120,11 +122,12 @@ function SeletorPesquisavel({ rotulo, valor, onSelecionar, opcoes, placeholder =
           </div>
         </div>)}
       </div>, campo.current.closest(".nova-root, .classic-root") || document.body)}
+    {/* eslint-enable react-hooks/refs */}
   </div>;
 }
 
 export function SeletorContaPagamento({ contas, bancos, mapPerfis, ...props }: {
-  rotulo: string; valor: string; onSelecionar: (id: string) => void; contas: ContaOpcao[]; bancos: any[]; mapPerfis: Record<string, string>; placeholder?: string;
+  rotulo: string; valor: string; onSelecionar: (id: string) => void; contas: ContaOpcao[]; bancos: Banco[]; mapPerfis: Record<string, string>; placeholder?: string;
 }) {
   const ordem = new Map(bancos.map((b, i) => [b.id, i]));
   const ordenadas = [...contas].sort((a, b) => (a.tipo === "dinheiro" ? -1 : ordem.get(a.conta_bancaria_id) ?? bancos.length) - (b.tipo === "dinheiro" ? -1 : ordem.get(b.conta_bancaria_id) ?? bancos.length));
@@ -137,7 +140,7 @@ export function SeletorContaPagamento({ contas, bancos, mapPerfis, ...props }: {
 }
 
 export function SeletorBanco({ bancos, mapPerfis, incluirDinheiro = true, ...props }: {
-  rotulo: string; valor: string; onSelecionar: (id: string) => void; bancos: any[]; mapPerfis: Record<string, string>; incluirDinheiro?: boolean; placeholder?: string;
+  rotulo: string; valor: string; onSelecionar: (id: string) => void; bancos: Banco[]; mapPerfis: Record<string, string>; incluirDinheiro?: boolean; placeholder?: string;
 }) {
   const opcoes: Opcao[] = bancos.map(b => ({ id: b.id, nome: b.banco || b.nome, grupo: b.banco || b.nome, grupoId: b.id, sub: b.autor_nome ? `@${b.autor_nome}` : "", autor: b.autor_nome, busca: b.nome || "", foto: mapPerfis[b.autor_nome], letra: (b.autor_nome || "?").charAt(0).toUpperCase() }));
   if (incluirDinheiro) opcoes.unshift({ id: "dinheiro", nome: "Dinheiro / Carteira", sub: "Na Carteira / Cofre", grupo: "Dinheiro físico", grupoId: "dinheiro", busca: "casa", letra: "$" });

@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../supabase";
 import { buscarTodas } from "../buscarTodas";
+import type { Transacao } from "../tipos";
 
 export function useTransacoes() {
-  const [transacoes, setTransacoes] = useState<any[]>([]);
+  const [transacoes, setTransacoes] = useState<Transacao[]>([]);
   const [carregando, setCarregando] = useState(true);
 
   const recarregar = useCallback(async () => {
@@ -24,6 +25,8 @@ export function useTransacoes() {
   }, []);
 
   useEffect(() => {
+    // Carga inicial dos dados: o setState acontece depois do await da consulta.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     recarregar();
   }, [recarregar]);
 

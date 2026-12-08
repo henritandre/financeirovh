@@ -19,6 +19,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     // CORRIGIDO: window.matchMedia (sem o Match duplicado)
     const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
     if (savedTheme === "dark" || (!savedTheme && prefersDark)) {
+      // localStorage/matchMedia só existem no navegador: ler no efeito evita diferença de hidratação.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsDarkMode(true);
       document.documentElement.classList.add("dark");
     }

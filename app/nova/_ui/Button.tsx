@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, type ButtonHTMLAttributes } from "react";
-import { usarPressao } from "./motion";
+import { usePressao } from "./motion";
 
 type Variante = "primary" | "secondary" | "ghost" | "destructive";
 
@@ -20,7 +20,7 @@ export function Button({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { variante?: Variante; tamanho?: "sm" | "md" }) {
   const ref = useRef<HTMLButtonElement>(null);
-  usarPressao(ref, !props.disabled);
+  usePressao(ref, !props.disabled);
   const altura = tamanho === "sm" ? "h-9 px-4 text-[14px]" : "h-11 px-5 text-[15px]";
   return (
     <button
@@ -42,7 +42,7 @@ export function BotaoIcone({
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & { rotulo: string }) {
   const ref = useRef<HTMLButtonElement>(null);
-  usarPressao(ref);
+  usePressao(ref);
   return (
     <button
       ref={ref}

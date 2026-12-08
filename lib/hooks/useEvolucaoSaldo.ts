@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { calcularSaldo } from "../saldo";
+import type { Transacao } from "../tipos";
 
 function dataLocalStr(d: Date) {
   return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().split("T")[0];
@@ -17,7 +18,7 @@ export interface PontoEvolucao {
  * só as contas em `contaIds`. Mesma fórmula de useSaldos, só que "fotografada"
  * em cada dia em vez de só no presente.
  */
-export function useEvolucaoSaldo(transacoes: any[], contaIds: string[], dias: number): PontoEvolucao[] {
+export function useEvolucaoSaldo(transacoes: Transacao[], contaIds: string[], dias: number): PontoEvolucao[] {
   return useMemo(() => {
     if (contaIds.length === 0) return [];
     const hoje = new Date();

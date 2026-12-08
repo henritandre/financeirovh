@@ -1,3 +1,5 @@
+import type { Linha } from "./tipos";
+
 /**
  * O Supabase devolve no máximo 1000 linhas por consulta (max_rows da API).
  * Sem paginação, ao passar desse número as linhas do fim da ordenação somem
@@ -10,12 +12,12 @@
  */
 export const TAMANHO_PAGINA = 1000;
 
-type Pagina<T> = PromiseLike<{ data: T[] | null; error: any }>;
+type Pagina<T> = PromiseLike<{ data: T[] | null; error: unknown }>;
 
-export async function buscarTodas<T = any>(
+export async function buscarTodas<T = Linha>(
   montar: () => { range: (de: number, ate: number) => Pagina<T> },
   tamanho: number = TAMANHO_PAGINA
-): Promise<{ data: T[] | null; error: any }> {
+): Promise<{ data: T[] | null; error: unknown }> {
   const todas: T[] = [];
   for (let de = 0; ; de += tamanho) {
     const { data, error } = await montar().range(de, de + tamanho - 1);

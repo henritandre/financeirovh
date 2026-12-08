@@ -1,3 +1,4 @@
+import type { Categoria, Conta, ContaFixa, Linha, Transacao } from "./tipos";
 /**
  * Cálculos da Insights (saúde do mês, ritmo, projeção, narrativa e datasets
  * dos gráficos), compartilhados pela UI Clássica (app/insights) e pela Nova
@@ -26,10 +27,10 @@ export type Metrica = {
 };
 
 export interface DadosInsights {
-  transacoes: any[];
-  contas: any[];
-  contasFixas: any[];
-  categoriasLista: any[];
+  transacoes: Transacao[];
+  contas: Conta[];
+  contasFixas: ContaFixa[];
+  categoriasLista: Categoria[];
   /** ids de transações que são movimentação de caixinha (não contam como gasto/receita real) */
   poupancaIds: string[];
 }
@@ -38,8 +39,8 @@ const formatarMoeda = (v: number) => new Intl.NumberFormat("pt-BR", { style: "cu
 
 export function calcularInsights({ transacoes, contas, contasFixas, categoriasLista, poupancaIds }: DadosInsights, mesAtual: Date, hoje: Date = new Date()) {
   const poupSet = new Set(poupancaIds);
-  const ehReal = (t: any) => !poupSet.has(t.id);
-  const daAutor = (t: any, autor: string | null) => autor == null ? true : t.autor_nome === autor;
+  const ehReal = (t: Transacao) => !poupSet.has(t.id);
+  const daAutor = (t: Transacao, autor: string | null) => autor == null ? true : t.autor_nome === autor;
 
   // contexto
   const hojeData = new Date(hoje); hojeData.setHours(0, 0, 0, 0);
@@ -66,7 +67,7 @@ export function calcularInsights({ transacoes, contas, contasFixas, categoriasLi
   const somaReceitaMes = (ano: number, mesIdx: number, autor: string | null) => {
     let s = 0; transacoes.forEach((t) => { if (t.tipo !== "receita" || !ehReal(t) || !daAutor(t, autor)) return; const dt = new Date(t.data + "T00:00:00"); if (dt.getFullYear() === ano && dt.getMonth() === mesIdx) s += Number(t.valor); }); return s;
   };
-  const somaDespesaMes = (ano: number, mesIdx: number, autor: string | null, pred?: (t: any) => boolean) => {
+  const somaDespesaMes = (ano: number, mesIdx: number, autor: string | null, pred?: (t: Transacao) => boolean) => {
     let s = 0; transacoes.forEach((t) => { if (t.tipo !== "despesa" || !ehReal(t) || !daAutor(t, autor)) return; const dt = new Date(t.data + "T00:00:00"); if (dt.getFullYear() === ano && dt.getMonth() === mesIdx && (!pred || pred(t))) s += Number(t.valor); }); return s;
   };
   const gastoAcumuladoAte = (ano: number, mesIdx: number, dia: number, autor: string | null) => {
@@ -110,7 +111,7 @@ export function calcularInsights({ transacoes, contas, contasFixas, categoriasLi
   // agregações do mês (household)
   const transacoesDoMes = transacoes.filter((t) => { const dt = new Date(t.data + "T00:00:00"); return dt.getMonth() === mesIdxNav && dt.getFullYear() === anoNav && t.tipo !== "transferencia" && ehReal(t); });
   const agrupaCategoria = (tipo: string) => {
-    const mapa: Record<string, { valor: number; itens: any[] }> = {};
+    const mapa: Record<string, { valor: number; itens: Transacao[] }> = {};
     transacoesDoMes.filter((t) => t.tipo === tipo).forEach((t) => { const nome = t.categorias?.nome || "Sem categoria"; if (!mapa[nome]) mapa[nome] = { valor: 0, itens: [] }; mapa[nome].valor += Number(t.valor); mapa[nome].itens.push(t); });
     return Object.entries(mapa).map(([nome, v]) => ({ nome, ...v })).sort((a, b) => b.valor - a.valor);
   };
@@ -121,7 +122,7 @@ export function calcularInsights({ transacoes, contas, contasFixas, categoriasLi
   // helpers portados
   const obterFaturasDoCartao = (cartaoId: string) => {
     const cartao = contas.find((c) => c.id === cartaoId);
-    if (!cartao) return { faturasAbertas: [] as any[] };
+    if (!cartao) return { faturasAbertas: [] as Linha[] };
     const diaFechamento = Number(cartao.dia_fechamento) || 1; const diaVencimento = Number(cartao.dia_vencimento) || 10;
     const transCartao = transacoes.filter((t) => (t.tipo === "despesa" && t.conta_id === cartaoId) || (t.tipo === "transferencia" && t.conta_destino_id === cartaoId));
     const fat: Record<string, number> = {}; let pg = 0;

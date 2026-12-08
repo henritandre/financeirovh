@@ -2,9 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import { identidadeBanco } from "../nova/_lib/identidadeBanco";
 import { subtituloConta } from "../nova/_ui/SeletorConta";
+import type { Banco, Conta } from "../../lib/tipos";
 
 export function FiltrosContas({ bancos, contas, mapPerfis, bancoId, aoBanco, excluidas, aoExcluir }: {
-  bancos: any[]; contas: any[]; mapPerfis: Record<string, string>; bancoId: string;
+  bancos: Banco[]; contas: Conta[]; mapPerfis: Record<string, string>; bancoId: string;
   aoBanco: (id: string) => void; excluidas: string[]; aoExcluir: (ids: string[]) => void;
 }) {
   const [aberto, setAberto] = useState<"banco" | "pagamento" | null>(null);
@@ -18,8 +19,8 @@ export function FiltrosContas({ bancos, contas, mapPerfis, bancoId, aoBanco, exc
     return () => document.removeEventListener("pointerdown", fora);
   }, [aberto]);
   const normalizar = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-  const bancoDe = (c: any) => bancos.find(b => b.id === c.conta_bancaria_id);
-  const autorDe = (c: any) => c.tipo === "dinheiro" ? "Família" : bancoDe(c)?.autor_nome || c.autor_nome || "Sem titular";
+  const bancoDe = (c: Conta) => bancos.find(b => b.id === c.conta_bancaria_id);
+  const autorDe = (c: Conta) => c.tipo === "dinheiro" ? "Família" : bancoDe(c)?.autor_nome || c.autor_nome || "Sem titular";
   const visiveis = contas.filter(c => !bancoId || c.conta_bancaria_id === bancoId);
   const opcoes = aberto === "banco" ? bancos.map(b => ({ id: b.id, nome: b.banco || b.nome, autor: b.autor_nome || "Sem titular", banco: b.banco || b.nome, grupo: b.id, sub: b.nome !== b.banco ? b.nome : "Conta bancária" })) : visiveis.map(c => ({ id: c.id, nome: c.nome, autor: autorDe(c), banco: c.tipo === "dinheiro" ? "Dinheiro físico" : bancoDe(c)?.banco || bancoDe(c)?.nome || "Sem banco vinculado", grupo: c.conta_bancaria_id || "sem-banco", sub: `${c.tipo === "credito" ? "Crédito" : c.subtipo === "pix" ? "PIX" : c.subtipo === "debito" ? "Débito" : c.tipo === "dinheiro" ? "Dinheiro" : "Conta"} · ${subtituloConta(c).replace(/^PIX · /, "")}` }));
   const resultados = opcoes.filter(o => normalizar(`${o.autor} ${o.banco} ${o.nome} ${o.sub}`).includes(normalizar(busca))).sort((a,b) => a.autor.localeCompare(b.autor) || a.banco.localeCompare(b.banco) || a.nome.localeCompare(b.nome));

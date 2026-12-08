@@ -5,8 +5,9 @@ import { Surface } from "../_ui/Surface";
 import { Secao } from "./Secao";
 
 import { brl } from "../_lib/formatar";
+import type { Transacao } from "../../../lib/tipos";
 
-export function Extrato({ itens, onAbrir, mapPerfis }: { itens: any[]; onAbrir: (t: any) => void; mapPerfis: Record<string, string> }) {
+export function Extrato({ itens, onAbrir, mapPerfis }: { itens: Transacao[]; onAbrir: (t: Transacao) => void; mapPerfis: Record<string, string> }) {
   return (
     <Secao titulo="Últimos lançamentos">
       <Surface className="overflow-hidden">
@@ -19,7 +20,7 @@ export function Extrato({ itens, onAbrir, mapPerfis }: { itens: any[]; onAbrir: 
   );
 }
 
-function LinhaExtrato({ t, primeira, onAbrir, foto }: { t: any; primeira: boolean; onAbrir: (t: any) => void; foto?: string }) {
+function LinhaExtrato({ t, primeira, onAbrir, foto }: { t: Transacao; primeira: boolean; onAbrir: (t: Transacao) => void; foto?: string }) {
 
 
   const receita = t.tipo === "receita";

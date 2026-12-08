@@ -99,7 +99,6 @@ export default function ParametrosPage() {
       }
     };
     loadInit();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   const handleSalvar = async (e: React.FormEvent) => {
@@ -347,7 +346,7 @@ export default function ParametrosPage() {
                   <div className="bg-purple-50/50 dark:bg-purple-900/10 p-5 rounded-2xl border border-purple-100 dark:border-purple-900/50 flex flex-col sm:flex-row sm:items-center gap-4">
                     <div className="flex-1">
                       <label className="block text-sm font-bold text-purple-900 dark:text-purple-300 mb-1">Faturas visíveis por padrão</label>
-                      <p className="text-xs font-medium text-purple-700/70 dark:text-purple-400/70">No Dashboard, cada cartão vem com a lista de faturas colapsada, mostrando só as mais recentes. Escolha quantas aparecem antes de precisar clicar em "Ver mais".</p>
+                      <p className="text-xs font-medium text-purple-700/70 dark:text-purple-400/70">No Dashboard, cada cartão vem com a lista de faturas colapsada, mostrando só as mais recentes. Escolha quantas aparecem antes de precisar clicar em &quot;Ver mais&quot;.</p>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                       <input
@@ -462,7 +461,7 @@ export default function ParametrosPage() {
                     <div className="bg-blue-50/50 dark:bg-blue-900/10 p-5 rounded-2xl border border-blue-100 dark:border-blue-900/50 flex flex-col sm:flex-row sm:items-center gap-4">
                       <div className="flex-1">
                         <label className="block text-sm font-bold text-blue-900 dark:text-blue-300 mb-1">Categorias visíveis por padrão</label>
-                        <p className="text-xs font-medium text-blue-700/70 dark:text-blue-400/70">Nos cards "Para onde o dinheiro foi" e "De onde veio", quantas categorias aparecem antes de agrupar o restante em "Resto".</p>
+                        <p className="text-xs font-medium text-blue-700/70 dark:text-blue-400/70">Nos cards &quot;Para onde o dinheiro foi&quot; e &quot;De onde veio&quot;, quantas categorias aparecem antes de agrupar o restante em &quot;Resto&quot;.</p>
                       </div>
                       <div className="flex items-center gap-3 shrink-0">
                         <input
@@ -481,8 +480,8 @@ export default function ParametrosPage() {
                     {/* EXPANDIR RESTO */}
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <h4 className="text-base font-bold text-gray-900 dark:text-gray-100">Permitir expandir o "Resto"</h4>
-                        <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">Quando ligado, a barra "Resto" pode ser aberta para ver, em detalhe, todas as categorias agrupadas.</p>
+                        <h4 className="text-base font-bold text-gray-900 dark:text-gray-100">Permitir expandir o &quot;Resto&quot;</h4>
+                        <p className="text-xs sm:text-sm font-medium text-gray-500 dark:text-gray-400 mt-1">Quando ligado, a barra &quot;Resto&quot; pode ser aberta para ver, em detalhe, todas as categorias agrupadas.</p>
                       </div>
                       <button
                         type="button"
@@ -499,7 +498,7 @@ export default function ParametrosPage() {
                     {/* PESOS PESADOS */}
                     <div className="bg-blue-50/50 dark:bg-blue-900/10 p-5 rounded-2xl border border-blue-100 dark:border-blue-900/50 flex flex-col sm:flex-row sm:items-center gap-4">
                       <div className="flex-1">
-                        <label className="block text-sm font-bold text-blue-900 dark:text-blue-300 mb-1">"Pesos pesados" por padrão</label>
+                        <label className="block text-sm font-bold text-blue-900 dark:text-blue-300 mb-1">&quot;Pesos pesados&quot; por padrão</label>
                         <p className="text-xs font-medium text-blue-700/70 dark:text-blue-400/70">Quantas das maiores despesas do mês aparecem ao abrir a Insights (você ainda pode aumentar/diminuir na hora).</p>
                       </div>
                       <div className="flex items-center gap-3 shrink-0">

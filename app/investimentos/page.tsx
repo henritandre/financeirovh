@@ -6,6 +6,7 @@ import { supabase } from "../../lib/supabase";
 import { useRouter } from "next/navigation";
 import { useTheme } from "../ThemeContext";
 import { Linhas, Barras, PALETA } from "../insights/charts";
+import type { Banco, Caixinha, Conta, MovimentoCaixinha } from "../../lib/tipos";
 
 const MESES_CURTOS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
@@ -24,9 +25,9 @@ export default function InvestimentosPage() {
   const [avatarUrl, setAvatarUrl] = useState("");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
 
-  const [caixinhas, setCaixinhas] = useState<any[]>([]);
-  const [bancos, setBancos] = useState<any[]>([]);
-  const [contasCorrentes, setContasCorrentes] = useState<any[]>([]);
+  const [caixinhas, setCaixinhas] = useState<Caixinha[]>([]);
+  const [bancos, setBancos] = useState<Banco[]>([]);
+  const [contasCorrentes, setContasCorrentes] = useState<Conta[]>([]);
   const [mapPerfis, setMapPerfis] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(true);
 
@@ -69,7 +70,7 @@ export default function InvestimentosPage() {
   const [bancoId, setBancoId] = useState("");
   const [isBancoDropdownOpen, setIsBancoDropdownOpen] = useState(false);
 
-  const [caixinhaAlvo, setCaixinhaAlvo] = useState<any>(null);
+  const [caixinhaAlvo, setCaixinhaAlvo] = useState<Caixinha>(null);
   const [tipoAcao, setTipoAcao] = useState<"aporte" | "resgate" | "rendimento">("aporte");
   const [valorAcao, setValorAcao] = useState("");
   const [dataAcao, setDataAcao] = useState(getDatLocal(new Date()));
@@ -77,7 +78,7 @@ export default function InvestimentosPage() {
   const [isContaPonteDropdownOpen, setIsContaPonteDropdownOpen] = useState(false);
 
   const [aba, setAba] = useState<"ativas" | "arquivadas" | "evolucao">("ativas");
-  const [historico, setHistorico] = useState<any[]>([]);
+  const [historico, setHistorico] = useState<MovimentoCaixinha[]>([]);
   const [menuCardId, setMenuCardId] = useState<string | null>(null);
   const [confirmacao, setConfirmacao] = useState<{
     titulo: string; mensagem: string;
@@ -154,7 +155,7 @@ export default function InvestimentosPage() {
   // ==========================================================================
   const idsVisiveis = new Set(caixinhasVisiveis.map((c) => c.id));
   const historicoVisivel = historico.filter((h) => idsVisiveis.has(h.caixinha_id));
-  const delta = (h: any) => (h.tipo === "resgate" ? -Number(h.valor) : Number(h.valor));
+  const delta = (h: MovimentoCaixinha) => (h.tipo === "resgate" ? -Number(h.valor) : Number(h.valor));
 
   const mesesEvolucao = (() => {
     if (historicoVisivel.length === 0) return [] as { ano: number; mes: number }[];
@@ -174,7 +175,7 @@ export default function InvestimentosPage() {
   const labelsEvolucao = mesesEvolucao.map((m) => `${MESES_CURTOS[m.mes]}/${String(m.ano).slice(-2)}`);
 
   // Acumulado até o fim de cada mês, com um filtro opcional (por caixinha/tipo).
-  const acumuladoPorMes = (filtro?: (h: any) => boolean) =>
+  const acumuladoPorMes = (filtro?: (h: MovimentoCaixinha) => boolean) =>
     mesesEvolucao.map((m) => {
       const limite = new Date(m.ano, m.mes + 1, 0, 23, 59, 59).getTime();
       return historicoVisivel.reduce((acc, h) => {
@@ -218,7 +219,7 @@ export default function InvestimentosPage() {
     }));
 
   const abrirModalNovaCaixinha = () => { setCaixinhaId(null); setNomeCaixinha(""); setBancoId(""); setIsBancoDropdownOpen(false); setIsModalCaixinhaOpen(true); };
-  const abrirModalEditarCaixinha = (c: any) => { setMenuCardId(null); setCaixinhaId(c.id); setNomeCaixinha(c.nome); setBancoId(c.banco_id || "dinheiro"); setIsBancoDropdownOpen(false); setIsModalCaixinhaOpen(true); };
+  const abrirModalEditarCaixinha = (c: Caixinha) => { setMenuCardId(null); setCaixinhaId(c.id); setNomeCaixinha(c.nome); setBancoId(c.banco_id || "dinheiro"); setIsBancoDropdownOpen(false); setIsModalCaixinhaOpen(true); };
 
   const handleSalvarCaixinha = async (e: React.FormEvent) => {
     e.preventDefault(); setIsSubmitting(true);
@@ -234,7 +235,7 @@ export default function InvestimentosPage() {
     setIsSubmitting(false); setIsModalCaixinhaOpen(false); carregarDados(false);
   };
 
-  const abrirModalAcao = (caixinha: any, tipo: "aporte" | "resgate" | "rendimento") => {
+  const abrirModalAcao = (caixinha: Caixinha, tipo: "aporte" | "resgate" | "rendimento") => {
     setCaixinhaAlvo(caixinha); setTipoAcao(tipo); setValorAcao(""); setDataAcao(getDatLocal(new Date())); setContaPonteId(""); setIsContaPonteDropdownOpen(false); setIsModalAcaoOpen(true);
   };
 
@@ -299,7 +300,7 @@ export default function InvestimentosPage() {
 
   // Zera o saldo da caixinha SEM gerar lançamento no Dashboard (resíduo de IR/taxas).
   // Reusa o mecanismo de "rendimento" (ajuste de saldo, sem transacao) com valor negativo.
-  const liquidarCaixinha = async (c: any) => {
+  const liquidarCaixinha = async (c: Caixinha) => {
     const saldo = Number(c.saldo);
     const { error: errH } = await supabase.from("caixinhas_historico").insert([{
       caixinha_id: c.id, user_id: userId, tipo: "rendimento", valor: -saldo,
@@ -311,13 +312,13 @@ export default function InvestimentosPage() {
     return true;
   };
 
-  const setArquivada = async (c: any, arquivar: boolean) => {
+  const setArquivada = async (c: Caixinha, arquivar: boolean) => {
     const { error } = await supabase.from("caixinhas").update({ ativo: !arquivar }).eq("id", c.id);
     if (error) { showIsland("Erro: " + error.message, "error", "🛑"); return false; }
     return true;
   };
 
-  const confirmarLiquidar = (c: any) => {
+  const confirmarLiquidar = (c: Caixinha) => {
     setMenuCardId(null);
     setConfirmacao({
       titulo: "Liquidar saldo",
@@ -327,7 +328,7 @@ export default function InvestimentosPage() {
     });
   };
 
-  const confirmarArquivar = (c: any) => {
+  const confirmarArquivar = (c: Caixinha) => {
     setMenuCardId(null);
     const saldo = Number(c.saldo);
     if (saldo > 0.005) {
@@ -349,13 +350,13 @@ export default function InvestimentosPage() {
     }
   };
 
-  const reativarCaixinha = async (c: any) => {
+  const reativarCaixinha = async (c: Caixinha) => {
     setMenuCardId(null);
     const ok = await setArquivada(c, false);
     if (ok) { showIsland("Caixinha reativada.", "success", "♻️"); carregarDados(false); }
   };
 
-  const confirmarExcluir = (c: any) => {
+  const confirmarExcluir = (c: Caixinha) => {
     setMenuCardId(null);
     const saldo = Number(c.saldo);
     setConfirmacao({

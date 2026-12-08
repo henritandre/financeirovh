@@ -5,6 +5,7 @@ import { useEffect, useState, useRef } from "react";
 import { supabase } from "../../lib/supabase";
 import { useRouter } from "next/navigation";
 import { useTheme } from "../ThemeContext";
+import type { Banco, Conta } from "../../lib/tipos";
 
 export default function ContasPage() {
   const router = useRouter();
@@ -22,8 +23,8 @@ export default function ContasPage() {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [loading, setLoading] = useState(true);
 
-  const [bancos, setBancos] = useState<any[]>([]);
-  const [chaves, setChaves] = useState<any[]>([]);
+  const [bancos, setBancos] = useState<Banco[]>([]);
+  const [chaves, setChaves] = useState<Conta[]>([]);
 
   const [activeTab, setActiveTab] = useState<"bancos" | "chaves">("bancos");
 
@@ -98,7 +99,6 @@ export default function ContasPage() {
       } else { router.push("/login"); }
     };
     loadInit();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [router]);
 
   const abrirModalNovoBanco = () => {
@@ -106,7 +106,7 @@ export default function ContasPage() {
     setIsBancoModalOpen(true);
   };
 
-  const abrirModalEditarBanco = async (banco: any) => {
+  const abrirModalEditarBanco = async (banco: Banco) => {
     if (banco.user_id !== userId) { showIsland("Você só pode editar as suas próprias contas.", "error", "🛑"); return; }
     setBancoId(banco.id); setNomeBanco(banco.nome); setInstituicaoBanco(banco.banco); setAgencia(banco.agencia || ""); setNumeroConta(banco.numero_conta || ""); setTipoContaBancaria(banco.tipo_conta); setBancoIsAtivo(banco.ativo);
     const { count } = await supabase.from("contas").select("*", { count: 'exact', head: true }).eq("conta_bancaria_id", banco.id);
@@ -149,7 +149,7 @@ export default function ContasPage() {
     setIsChaveModalOpen(true);
   };
 
-  const abrirModalEditarChave = async (chave: any) => {
+  const abrirModalEditarChave = async (chave: Conta) => {
     if (chave.tipo !== "dinheiro" && chave.user_id !== userId) { showIsland("Edite apenas as suas contas.", "error", "🛑"); return; }
     setChaveId(chave.id); setNomeChave(chave.nome); setTipoChavePagto(chave.tipo); setContaBancariaId(chave.conta_bancaria_id || ""); setUltimosDigitos(chave.ultimos_digitos || ""); setSubtipo(chave.subtipo || "debito"); setTipoChavePix(chave.tipo_chave_pix || ""); setChavePix(chave.chave_pix || ""); setDiaFechamento(chave.dia_fechamento || ""); setDiaVencimento(chave.dia_vencimento || ""); setChaveIsAtivo(chave.ativo !== false); setIsBancoDropdownOpen(false);
     const { count } = await supabase.from("transacoes").select("*", { count: 'exact', head: true }).eq("conta_id", chave.id);

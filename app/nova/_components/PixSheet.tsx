@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import type { Conta } from "../../../lib/tipos";
 
 const LABEL_TIPO_PIX: Record<string, string> = { cpf: "CPF/CNPJ", celular: "Celular", email: "E-mail", aleatoria: "Aleatória" };
 
@@ -28,7 +29,7 @@ async function copiarTexto(texto: string) {
   }
 }
 
-export function PixSheet({ contas, onCopiado }: { contas: any[]; onCopiado: (ok: boolean) => void }) {
+export function PixSheet({ contas, onCopiado }: { contas: Conta[]; onCopiado: (ok: boolean) => void }) {
   const [copiadoId, setCopiadoId] = useState<string | null>(null);
 
   const chaves = [...contas]
@@ -42,7 +43,7 @@ export function PixSheet({ contas, onCopiado }: { contas: any[]; onCopiado: (ok:
       return bancoA.localeCompare(bancoB, "pt-BR");
     });
 
-  const handleCopiar = async (c: any) => {
+  const handleCopiar = async (c: Conta) => {
     const ok = await copiarTexto(c.chave_pix);
     if (ok) {
       setCopiadoId(c.id);

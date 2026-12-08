@@ -16,6 +16,7 @@ import { supabase } from "../../lib/supabase";
 import { useRouter } from "next/navigation";
 import { useTheme } from "../ThemeContext";
 import { buscarTodas } from "../../lib/buscarTodas";
+import type { Banco, Categoria, Conta, ContaFixa, Linha, OcorrenciaContaFixa, Transacao } from "../../lib/tipos";
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -45,10 +46,10 @@ export default function DashboardPage() {
     });
   };
 
-  const [transacoes, setTransacoes] = useState<any[]>([]);
-  const [contas, setContas] = useState<any[]>([]);
-  const [bancos, setBancos] = useState<any[]>([]);
-  const [categorias, setCategorias] = useState<any[]>([]);
+  const [transacoes, setTransacoes] = useState<Transacao[]>([]);
+  const [contas, setContas] = useState<Conta[]>([]);
+  const [bancos, setBancos] = useState<Banco[]>([]);
+  const [categorias, setCategorias] = useState<Categoria[]>([]);
   const [mapPerfis, setMapPerfis] = useState<Record<string, string>>({});
   const [isLoadingData, setIsLoadingData] = useState(true);
   
@@ -102,9 +103,9 @@ export default function DashboardPage() {
   const [bancoDestinoId, setBancoDestinoId] = useState("");
   const [faturaDestinoId, setFaturaDestinoId] = useState("");
 
-  const [contasFixasSugestoes, setContasFixasSugestoes] = useState<any[]>([]);
+  const [contasFixasSugestoes, setContasFixasSugestoes] = useState<ContaFixa[]>([]);
   const [vinculoContaFixa, setVinculoContaFixa] = useState<{ contaFixaId: string; ocorrenciaId: string | null } | null>(null);
-  const [ocorrenciaOriginalVinculada, setOcorrenciaOriginalVinculada] = useState<any | null>(null);
+  const [ocorrenciaOriginalVinculada, setOcorrenciaOriginalVinculada] = useState<OcorrenciaContaFixa | null>(null);
   const [descricaoTocada, setDescricaoTocada] = useState(false);
 
 
@@ -137,7 +138,7 @@ export default function DashboardPage() {
 
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
-  const [transacaoAlvo, setTransacaoAlvo] = useState<any>(null);
+  const [transacaoAlvo, setTransacaoAlvo] = useState<Transacao>(null);
   const [motivoAuditoria, setMotivoAuditoria] = useState("");
   const [palavraConfirmacao, setPalavraConfirmacao] = useState("");
   const [isProcessingAudit, setIsProcessingAudit] = useState(false);
@@ -312,7 +313,6 @@ export default function DashboardPage() {
     };
     buscarSugestoes();
     return () => { cancelado = true; };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tipo, categoriaId, data, parcelas]);
 
   const podeParcelar = tipo === "despesa" && contas.find(c => c.id === formaPagtoId)?.tipo === "credito";
@@ -428,7 +428,7 @@ export default function DashboardPage() {
   // parcelas em meses fora do intervalo selecionado no Extrato.
   const gruposParcelamento = (() => {
     const regexParcela = /^(.*) \((\d+)\/(\d+)\)$/;
-    const grupos: Record<string, any> = {};
+    const grupos: Record<string, Linha> = {};
     transacoes.forEach((t) => {
       if (t.tipo === "transferencia") return;
       const m = t.descricao?.match(regexParcela);
@@ -442,19 +442,19 @@ export default function DashboardPage() {
           categoriaNome: t.categorias?.nome || "Sem categoria",
           contaNome: t.conta_origem?.nome || "—",
           autor_nome: t.autor_nome || "Usuário",
-          itens: [] as any[],
+          itens: [] as Transacao[],
         };
       }
       grupos[chave].itens.push(t);
     });
     return Object.values(grupos)
-      .map((g: any) => {
-        const itens = [...g.itens].sort((a: any, b: any) => a.data.localeCompare(b.data));
-        return { ...g, itens, valorTotal: itens.reduce((acc: number, t: any) => acc + Number(t.valor), 0), primeiraData: itens[0]?.data || "" };
+      .map((g: Linha) => {
+        const itens = [...g.itens].sort((a: Transacao, b: Transacao) => a.data.localeCompare(b.data));
+        return { ...g, itens, valorTotal: itens.reduce((acc: number, t: Transacao) => acc + Number(t.valor), 0), primeiraData: itens[0]?.data || "" };
       })
-      .filter((g: any) => g.autor_nome === "Família" || usuariosSelecionados.includes(g.autor_nome))
-      .filter((g: any) => !buscaParcelamento || g.descricaoBase.toLowerCase().includes(buscaParcelamento.toLowerCase()))
-      .sort((a: any, b: any) => b.primeiraData.localeCompare(a.primeiraData));
+      .filter((g: Linha) => g.autor_nome === "Família" || usuariosSelecionados.includes(g.autor_nome))
+      .filter((g: Linha) => !buscaParcelamento || g.descricaoBase.toLowerCase().includes(buscaParcelamento.toLowerCase()))
+      .sort((a: Linha, b: Linha) => b.primeiraData.localeCompare(a.primeiraData));
   })();
 
   const resumoFiltrado = transacoesFiltradas.reduce(
@@ -486,7 +486,7 @@ export default function DashboardPage() {
     const diaVencimento = Number(cartao.dia_vencimento) || 10;
     const transCartao = transacoes.filter(t => (t.tipo === 'despesa' && t.conta_id === cartaoId) || (t.tipo === 'transferencia' && t.conta_destino_id === cartaoId));
     
-    let faturasAgrupadas: Record<string, number> = {}; let pagamentosTotais = 0;
+    const faturasAgrupadas: Record<string, number> = {}; let pagamentosTotais = 0;
 
     transCartao.forEach(t => {
        const val = Number(t.valor);
@@ -499,7 +499,7 @@ export default function DashboardPage() {
        } else if (t.tipo === 'transferencia') { pagamentosTotais += val; }
     });
 
-    let faturasArray = Object.keys(faturasAgrupadas).sort().map(chave => {
+    const faturasArray = Object.keys(faturasAgrupadas).sort().map(chave => {
         const [aStr, mStr] = chave.split('-');
         const anoNum = Number(aStr); const mesNum = Number(mStr) - 1;
         const dataVenc = new Date(anoNum, mesNum, diaVencimento);
@@ -637,7 +637,7 @@ export default function DashboardPage() {
     }
   };
 
-  const copiarPix = async (c: any) => {
+  const copiarPix = async (c: Conta) => {
     const ok = await copiarTexto(c.chave_pix);
     if (ok) {
       setPixCopiadoId(c.id);
@@ -655,7 +655,7 @@ export default function DashboardPage() {
     { label: "Transferência", icon: "🔄", cor: "bg-purple-600", onClick: () => abrirLancamentoTipo("transferencia") },
   ];
 
-  const abrirModalEditar = async (t: any) => {
+  const abrirModalEditar = async (t: Transacao) => {
     if (t.user_id !== userId) { showIsland("Apenas o autor pode editar este lançamento.", "error", "🛑"); return; }
     resetFields();
     setEditandoId(t.id); setTipo(t.tipo); setValor(t.valor.toString()); setData(t.data);
@@ -1299,7 +1299,7 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <ul className="divide-y divide-gray-100 dark:divide-gray-700">
-                  {gruposParcelamento.map((g: any) => {
+                  {gruposParcelamento.map((g: Linha) => {
                     const expandido = grupoExpandidoId === g.id;
                     return (
                       <li key={g.id}>
@@ -1320,7 +1320,7 @@ export default function DashboardPage() {
                         </button>
                         {expandido && (
                           <div className="px-4 sm:px-6 pb-4 space-y-1.5">
-                            {g.itens.map((t: any) => (
+                            {g.itens.map((t: Transacao) => (
                               <div key={t.id} className="flex items-center justify-between gap-3 bg-gray-50 dark:bg-gray-900/40 rounded-lg px-3 py-2">
                                 <div className="flex items-center gap-3 text-xs font-bold text-gray-600 dark:text-gray-300">
                                   <span className="text-gray-400 dark:text-gray-500 w-14">{t.descricao.match(/\((\d+\/\d+)\)$/)?.[1]}</span>

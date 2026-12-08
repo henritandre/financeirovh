@@ -1,3 +1,4 @@
+import type { Conta, Transacao } from "./tipos";
 /**
  * Histórico completo das faturas de um cartão (pagas e em aberto), para o
  * resumo rápido e o histórico de faturas.
@@ -17,7 +18,7 @@
 export type StatusFatura = "paga" | "atrasada" | "fechada" | "atual" | "futura";
 
 export interface PagamentoFatura {
-  transacao: any;
+  transacao: Transacao;
   /** Parte desse pagamento usada nesta fatura. */
   valor: number;
 }
@@ -32,18 +33,18 @@ export interface Fatura {
   aberto: number;
   status: StatusFatura;
   /** Compras da fatura, mais recentes primeiro. */
-  lancamentos: any[];
+  lancamentos: Transacao[];
   pagamentos: PagamentoFatura[];
 }
 
 /** Todas as faturas do cartão, da mais antiga para a mais nova. */
-export function calcularFaturas(cartao: any, transacoes: any[], hoje: Date = new Date()): Fatura[] {
+export function calcularFaturas(cartao: Conta, transacoes: Transacao[], hoje: Date = new Date()): Fatura[] {
   if (!cartao) return [];
   const diaFechamento = Number(cartao.dia_fechamento) || 1;
   const diaVencimento = Number(cartao.dia_vencimento) || 10;
 
-  const grupos: Record<string, { total: number; lancamentos: any[] }> = {};
-  const pagamentos: any[] = [];
+  const grupos: Record<string, { total: number; lancamentos: Transacao[] }> = {};
+  const pagamentos: Transacao[] = [];
   transacoes.forEach((t) => {
     if (t.tipo === "despesa" && t.conta_id === cartao.id) {
       const [aStr, mStr, dStr] = t.data.split("-");
@@ -66,7 +67,7 @@ export function calcularFaturas(cartao: any, transacoes: any[], hoje: Date = new
     }
   });
 
-  const porData = (x: any, y: any) =>
+  const porData = (x: Transacao, y: Transacao) =>
     String(x.data).localeCompare(String(y.data)) || String(x.criado_em || "").localeCompare(String(y.criado_em || ""));
 
   const faturas = Object.keys(grupos)
@@ -146,7 +147,7 @@ export function dataNumerica(d: Date): string {
 }
 
 /** Gasto por categoria numa fatura, maior primeiro. */
-export function gastoPorCategoria(lancamentos: any[]): { nome: string; valor: number }[] {
+export function gastoPorCategoria(lancamentos: Transacao[]): { nome: string; valor: number }[] {
   const mapa: Record<string, number> = {};
   lancamentos.forEach((t) => {
     const nome = t.categorias?.nome || "Sem categoria";

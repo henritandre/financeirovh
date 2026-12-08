@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { calcularSaldo, centavos } from "../saldo";
+import type { Banco, Conta, Transacao } from "../tipos";
 
 /**
  * Réplica exata do cálculo de saldo já usado em app/dashboard e app/ui-lab:
@@ -9,7 +10,7 @@ import { calcularSaldo, centavos } from "../saldo";
  * contas correntes vinculadas àquele banco; dinheiro segue a mesma lógica
  * para contas do tipo "dinheiro".
  */
-export function useSaldos(contas: any[], transacoes: any[], bancos: any[]) {
+export function useSaldos(contas: Conta[], transacoes: Transacao[], bancos: Banco[]) {
   return useMemo(() => {
     const saldosBancarios = bancos
       .map((banco) => {

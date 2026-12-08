@@ -92,8 +92,8 @@ export default function PerfilPage() {
 
       setAvatarUrl(newAvatarUrl);
       showIsland("Foto de perfil atualizada.", "success", "📸");
-    } catch (error: any) {
-      showIsland(error.message, "error", "🛑");
+    } catch (error) {
+      showIsland((error as Error).message, "error", "🛑");
     } finally {
       setUploading(false);
     }

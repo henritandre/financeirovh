@@ -8,6 +8,7 @@ import { SegmentedControl } from "../_ui/SegmentedControl";
 import { SeletorContaPagamento, SeletorBanco } from "../_ui/SeletorConta";
 import { brl, dataLocal } from "../_lib/formatar";
 import { identidadeBanco } from "../_lib/identidadeBanco";
+import type { Banco, Categoria, Conta, ContaFixa, OcorrenciaContaFixa, Transacao } from "../../../lib/tipos";
 
 export interface DadosFormulario {
   tipo: TipoLancamento;
@@ -21,7 +22,7 @@ export interface DadosFormulario {
   modoParcelamento: ModoParcelamento;
   valoresParcelasManual?: number[];
   vinculoContaFixa: VinculoContaFixa | null;
-  ocorrenciaOriginalVinculada?: any | null;
+  ocorrenciaOriginalVinculada?: OcorrenciaContaFixa | null;
 }
 
 const campo = "w-full rounded-[var(--nova-radius-md)] border border-[var(--nova-ink-hairline)] bg-[var(--nova-bg-elevated)] px-4 py-2.5 text-[15px] text-[var(--nova-ink)] outline-none focus:border-[var(--nova-accent)]";
@@ -42,11 +43,11 @@ export function FormularioLancamento({
   salvando,
 }: {
   modo: "novo" | "editar";
-  transacaoBase?: any;
+  transacaoBase?: Transacao;
   userId: string;
-  contas: any[];
-  bancos: any[];
-  categorias: any[];
+  contas: Conta[];
+  bancos: Banco[];
+  categorias: Categoria[];
   mapPerfis: Record<string, string>;
   faturasDoCartao: (id: string) => { faturas: { competencia: string; venc: Date; aberto: number }[] };
   onCancelar: () => void;
@@ -96,8 +97,8 @@ export function FormularioLancamento({
   const faturasPendentes = faturaDestinoId ? faturasDoCartao(faturaDestinoId).faturas : [];
 
   const [vinculoContaFixa, setVinculoContaFixa] = useState<VinculoContaFixa | null>(null);
-  const [ocorrenciaOriginalVinculada, setOcorrenciaOriginalVinculada] = useState<any | null>(null);
-  const [sugestoesContasFixas, setSugestoesContasFixas] = useState<any[]>([]);
+  const [ocorrenciaOriginalVinculada, setOcorrenciaOriginalVinculada] = useState<OcorrenciaContaFixa | null>(null);
+  const [sugestoesContasFixas, setSugestoesContasFixas] = useState<ContaFixa[]>([]);
   const [erro, setErro] = useState("");
 
   // Ao editar uma despesa, carrega a ocorrência de conta fixa já vinculada (se houver)

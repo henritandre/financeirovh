@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "../supabase";
+import type { Banco, Conta } from "../tipos";
 
 export function useContasEBancos() {
-  const [contas, setContas] = useState<any[]>([]);
-  const [bancos, setBancos] = useState<any[]>([]);
+  const [contas, setContas] = useState<Conta[]>([]);
+  const [bancos, setBancos] = useState<Banco[]>([]);
   const [carregando, setCarregando] = useState(true);
 
   const recarregar = useCallback(async () => {
@@ -17,6 +18,8 @@ export function useContasEBancos() {
   }, []);
 
   useEffect(() => {
+    // Carga inicial dos dados: o setState acontece depois do await da consulta.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     recarregar();
   }, [recarregar]);
 
