@@ -6,7 +6,7 @@ import { useSessao } from "../../../lib/hooks/useSessao";
 import { usePerfis } from "../../../lib/hooks/usePerfis";
 import { useInvestimentos } from "../../../lib/hooks/useInvestimentos";
 import {
-  autorDe, calcularEvolucao, definirArquivada, excluirCaixinha, liquidarCaixinha, registrarAcao, resumoCaixinhas, salvarCaixinha, transferirEntreCaixinhas, usuariosDisponiveis,
+  autorDe, calcularEvolucao, definirArquivada, excluirCaixinha, liquidarCaixinha, registrarAcao, resumoCaixinhas, salvarCaixinha, transferirEntreCaixinhas, transferirParaNovaCaixinha, usuariosDisponiveis,
   type TipoAcao,
 } from "../../../lib/investimentos";
 import { PALETA } from "../../../lib/insights";
@@ -225,7 +225,6 @@ export default function NovaInvestimentosPage() {
             caixinha={overlay.caixinha}
             processando={salvando}
             erro={erroSheet}
-            podeTransferir={caixinhas.some((c) => c.ativo !== false && c.id !== overlay.caixinha.id)}
             aoTransferir={() => abrir({ tipo: "transferir", caixinha: overlay.caixinha })}
             aoVerMovimentacoes={() => abrir({ tipo: "movimentacoes", caixinha: overlay.caixinha })}
             aoEditar={() => abrir({ tipo: "caixinha", caixinha: overlay.caixinha })}
@@ -243,10 +242,15 @@ export default function NovaInvestimentosPage() {
             key={`transf-${overlay.caixinha.id}`}
             origem={overlay.caixinha}
             destinos={caixinhas.filter((c) => c.ativo !== false && c.id !== overlay.caixinha.id)}
+            bancos={bancos}
+            mapPerfis={mapPerfis}
+            userId={sessao.userId}
             salvando={salvando}
             erro={erroSheet}
             aoCancelar={fechar}
-            aoSalvar={(destino, valor, data) => executar(() => transferirEntreCaixinhas(overlay.caixinha, destino, valor, data, sessao.userId), `Transferido para ${destino.nome}.`)}
+            aoSalvar={(destino, valor, data) => "nova" in destino
+              ? executar(() => transferirParaNovaCaixinha(overlay.caixinha, destino.nova.nome, destino.nova.bancoId, valor, data, sessao.userId, sessao.username).then(() => {}), `Caixinha ${destino.nova.nome} criada com ${brl(valor)}.`)
+              : executar(() => transferirEntreCaixinhas(overlay.caixinha, destino.existente, valor, data, sessao.userId), `Transferido para ${destino.existente.nome}.`)}
           />
         )}
         {overlay?.tipo === "movimentacoes" && <ListaMovimentacoes key={`mov-${overlay.caixinha.id}`} caixinha={overlay.caixinha} historico={historico} />}

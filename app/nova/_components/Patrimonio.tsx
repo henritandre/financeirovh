@@ -227,27 +227,40 @@ export function FormularioAcao({ caixinha, tipoInicial, contas, bancos, mapPerfi
 /* Transferir entre caixinhas                                           */
 /* ------------------------------------------------------------------ */
 
-export function FormularioTransferencia({ origem, destinos, salvando, erro, aoSalvar, aoCancelar }: {
-  origem: any; destinos: any[]; salvando: boolean; erro: string | null;
-  aoSalvar: (destino: any, valor: number, data: string) => void; aoCancelar: () => void;
+export type DestinoTransferencia = { existente: any } | { nova: { nome: string; bancoId: string } };
+
+export function FormularioTransferencia({ origem, destinos, bancos, mapPerfis, userId, salvando, erro, aoSalvar, aoCancelar }: {
+  origem: any; destinos: any[]; bancos: any[]; mapPerfis: Record<string, string>; userId: string; salvando: boolean; erro: string | null;
+  aoSalvar: (destino: DestinoTransferencia, valor: number, data: string) => void; aoCancelar: () => void;
 }) {
   const uid = useId();
   const saldo = Number(origem.saldo);
+  const [modo, setModo] = useState<"existente" | "nova">(destinos.length > 0 ? "existente" : "nova");
   const [destinoId, setDestinoId] = useState("");
+  const [nomeNova, setNomeNova] = useState("");
+  // A nova caixinha começa no mesmo banco da origem (o caso comum: trocar de investimento no mesmo banco).
+  const [bancoNova, setBancoNova] = useState(origem.banco_id || "dinheiro");
+  const [somenteMeus, setSomenteMeus] = useState(false);
   const [valor, setValor] = useState("");
   const [data, setData] = useState(dataLocal(new Date()));
   const [tentou, setTentou] = useState(false);
   const numero = lerValor(valor);
-  const problema = validarTransferencia(numero, saldo, origem.id, destinoId);
+  const problema = validarTransferencia(numero, saldo, origem.id, modo === "nova" ? "nova" : destinoId);
   const erroDestino = tentou && problema?.includes("caixinha") ? problema : null;
   const erroValor = tentou && problema && !erroDestino ? problema : null;
+  const erroNome = tentou && modo === "nova" && !nomeNova.trim() ? "Dê um nome para a nova caixinha." : null;
+  const erroBanco = tentou && modo === "nova" && !bancoNova ? "Escolha onde o dinheiro fica." : null;
   const destino = destinos.find((d) => d.id === destinoId);
+  const bancosVisiveis = bancos.filter((b) => !somenteMeus || b.user_id === userId);
 
   const enviar = (e: React.FormEvent) => {
     e.preventDefault();
     setTentou(true);
-    if (problema || !data || !destino) return;
-    aoSalvar(destino, numero, data);
+    if (problema || !data) return;
+    if (modo === "nova") {
+      if (!nomeNova.trim() || !bancoNova) return;
+      aoSalvar({ nova: { nome: nomeNova.trim(), bancoId: bancoNova } }, numero, data);
+    } else if (destino) aoSalvar({ existente: destino }, numero, data);
   };
 
   return (
@@ -257,14 +270,37 @@ export function FormularioTransferencia({ origem, destinos, salvando, erro, aoSa
         <p className="text-[13px] text-[var(--nova-ink-soft)] truncate">De {origem.nome} · saldo de {brl(saldo)}</p>
       </div>
       <p className="text-[13px] leading-relaxed text-[var(--nova-ink-soft)]">O dinheiro muda de caixinha sem passar pela conta: o extrato e o patrimônio total não mudam. A transferência fica registrada nas movimentações das duas caixinhas.</p>
-      <div>
-        <label htmlFor={`${uid}-dest`} className={rotulo}>Para qual caixinha</label>
-        <select id={`${uid}-dest`} className={`${campo} ${borda(erroDestino)}`} value={destinoId} onChange={(e) => setDestinoId(e.target.value)}>
-          <option value="">Escolha a caixinha</option>
-          {destinos.map((d) => <option key={d.id} value={d.id}>{d.nome} · {nomeLocal(d)} · {brl(Number(d.saldo))}</option>)}
-        </select>
-        <Erro texto={erroDestino} />
-      </div>
+      <SegmentedControl
+        opcoes={[{ valor: "existente", rotulo: "Caixinha existente" }, { valor: "nova", rotulo: "Caixinha nova" }]}
+        valor={modo}
+        aoMudar={(v) => setModo(v as "existente" | "nova")}
+      />
+      {modo === "existente" ? (
+        <div>
+          <label htmlFor={`${uid}-dest`} className={rotulo}>Para qual caixinha</label>
+          <select id={`${uid}-dest`} className={`${campo} ${borda(erroDestino)}`} value={destinoId} onChange={(e) => setDestinoId(e.target.value)}>
+            <option value="">{destinos.length === 0 ? "Nenhuma outra caixinha ativa" : "Escolha a caixinha"}</option>
+            {destinos.map((d) => <option key={d.id} value={d.id}>{d.nome} · {nomeLocal(d)} · {brl(Number(d.saldo))}</option>)}
+          </select>
+          <Erro texto={erroDestino} />
+        </div>
+      ) : (
+        <>
+          <div>
+            <label htmlFor={`${uid}-nome`} className={rotulo}>Nome da nova caixinha</label>
+            <input id={`${uid}-nome`} className={`${campo} ${borda(erroNome)}`} value={nomeNova} onChange={(e) => setNomeNova(e.target.value)} placeholder="CDB 2028, Fundo X…" autoComplete="off" />
+            <Erro texto={erroNome} />
+          </div>
+          <div className="space-y-2">
+            <SeletorBanco rotulo="Onde o dinheiro fica" valor={bancoNova} onSelecionar={setBancoNova} bancos={bancosVisiveis} mapPerfis={mapPerfis} placeholder="Escolha o banco ou o cofre físico" />
+            <Erro texto={erroBanco} />
+            <FiltroMinhas rotulo="Só meus bancos" marcado={somenteMeus} aoMudar={(v) => {
+              setSomenteMeus(v);
+              if (v && bancoNova !== "dinheiro" && !bancos.some((b) => b.id === bancoNova && b.user_id === userId)) setBancoNova("");
+            }} />
+          </div>
+        </>
+      )}
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label htmlFor={`${uid}-valor`} className={rotulo}>Valor</label>
@@ -282,7 +318,7 @@ export function FormularioTransferencia({ origem, destinos, salvando, erro, aoSa
       <Erro texto={erro} />
       <div className="flex gap-3 pt-1">
         <Button type="button" variante="secondary" className="flex-1" onClick={aoCancelar} disabled={salvando}>Cancelar</Button>
-        <Button type="submit" className="flex-1" disabled={salvando}>{salvando ? "Salvando…" : "Transferir"}</Button>
+        <Button type="submit" className="flex-1" disabled={salvando}>{salvando ? "Salvando…" : modo === "nova" ? "Criar e transferir" : "Transferir"}</Button>
       </div>
     </form>
   );
@@ -336,8 +372,8 @@ function Confirmacao({ texto, perigo, children }: { texto: string; perigo?: bool
   );
 }
 
-export function PainelOpcoes({ caixinha, processando, erro, podeTransferir, aoTransferir, aoVerMovimentacoes, aoEditar, aoLiquidar, aoArquivar, aoReativar, aoExcluir }: {
-  caixinha: any; processando: boolean; erro: string | null; podeTransferir: boolean;
+export function PainelOpcoes({ caixinha, processando, erro, aoTransferir, aoVerMovimentacoes, aoEditar, aoLiquidar, aoArquivar, aoReativar, aoExcluir }: {
+  caixinha: any; processando: boolean; erro: string | null;
   aoTransferir: () => void; aoVerMovimentacoes: () => void; aoEditar: () => void; aoLiquidar: () => void; aoArquivar: (liquidarAntes: boolean) => void; aoReativar: () => void; aoExcluir: () => void;
 }) {
   const [pergunta, setPergunta] = useState<Pergunta>(null);
@@ -355,7 +391,7 @@ export function PainelOpcoes({ caixinha, processando, erro, podeTransferir, aoTr
       </div>
 
       <div>
-        {!arquivada && temSaldo && podeTransferir && <button type="button" className={`${item} text-[var(--nova-ink)]`} onClick={aoTransferir}>Transferir para outra caixinha</button>}
+        {!arquivada && temSaldo && <button type="button" className={`${item} text-[var(--nova-ink)]`} onClick={aoTransferir}>Transferir para outra caixinha</button>}
         <button type="button" className={`${item} text-[var(--nova-ink)]`} onClick={aoVerMovimentacoes}>Ver movimentações</button>
         <button type="button" className={`${item} text-[var(--nova-ink)]`} onClick={aoEditar}>Editar nome e banco</button>
         {!arquivada && temSaldo && <button type="button" className={`${item} text-[var(--nova-ink)]`} onClick={() => setPergunta("liquidar")} aria-expanded={pergunta === "liquidar"}>Zerar saldo que sobrou</button>}

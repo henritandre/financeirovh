@@ -6,7 +6,7 @@ import { supabase } from "../../lib/supabase";
 import { useRouter } from "next/navigation";
 import { useTheme } from "../ThemeContext";
 import { Linhas, Barras, PALETA } from "../insights/charts";
-import { transferirEntreCaixinhas, validarTransferencia } from "../../lib/investimentos";
+import { transferirEntreCaixinhas, transferirParaNovaCaixinha, validarTransferencia } from "../../lib/investimentos";
 
 const MESES_CURTOS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
@@ -85,6 +85,9 @@ export default function InvestimentosPage() {
   const [transfDestinoId, setTransfDestinoId] = useState("");
   const [transfValor, setTransfValor] = useState("");
   const [transfData, setTransfData] = useState(getDatLocal(new Date()));
+  const [transfModo, setTransfModo] = useState<"existente" | "nova">("existente");
+  const [transfNomeNova, setTransfNomeNova] = useState("");
+  const [transfBancoNova, setTransfBancoNova] = useState("");
   const [confirmacao, setConfirmacao] = useState<{
     titulo: string; mensagem: string;
     primarioLabel: string; onPrimario: () => void;
@@ -382,18 +385,27 @@ export default function InvestimentosPage() {
 
   const abrirTransferencia = (c: any) => {
     setMenuCardId(null); setTransfOrigem(c); setTransfDestinoId(""); setTransfValor(""); setTransfData(getDatLocal(new Date()));
+    setTransfModo(caixinhas.some((x) => x.ativo !== false && x.id !== c.id) ? "existente" : "nova");
+    setTransfNomeNova(""); setTransfBancoNova(c.banco_id || "dinheiro");
   };
 
   const handleTransferir = async (e: React.FormEvent) => {
     e.preventDefault();
     const valor = parseFloat(transfValor.replace(",", "."));
-    const erro = validarTransferencia(valor, Number(transfOrigem.saldo), transfOrigem.id, transfDestinoId);
+    const nova = transfModo === "nova";
+    const erro = validarTransferencia(valor, Number(transfOrigem.saldo), transfOrigem.id, nova ? "nova" : transfDestinoId);
     if (erro) { showIsland(erro, "error", "🛑"); return; }
+    if (nova && !transfNomeNova.trim()) { showIsland("Dê um nome para a nova caixinha.", "error", "🛑"); return; }
     const destino = caixinhas.find((c) => c.id === transfDestinoId);
     setIsSubmitting(true);
     try {
-      await transferirEntreCaixinhas(transfOrigem, destino, valor, transfData, userId);
-      showIsland(`Transferido para ${destino.nome}.`, "success", "🔁");
+      if (nova) {
+        await transferirParaNovaCaixinha(transfOrigem, transfNomeNova, transfBancoNova, valor, transfData, userId, username);
+        showIsland(`Caixinha ${transfNomeNova.trim()} criada.`, "success", "🎉");
+      } else {
+        await transferirEntreCaixinhas(transfOrigem, destino, valor, transfData, userId);
+        showIsland(`Transferido para ${destino.nome}.`, "success", "🔁");
+      }
       setTransfOrigem(null);
     } catch (err: any) {
       showIsland(err?.message || "Erro ao transferir.", "error", "🛑");
@@ -650,7 +662,7 @@ export default function InvestimentosPage() {
                                 <div className="fixed inset-0 z-40" onClick={() => setMenuCardId(null)}></div>
                                 <div className="absolute right-0 top-full mt-1 w-48 bg-white dark:bg-gray-800 rounded-xl shadow-xl border border-gray-100 dark:border-gray-700 z-50 p-1 space-y-0.5">
                                   <button onClick={() => abrirModalEditarCaixinha(c)} className={`${menuItemCls} text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700`}>Editar</button>
-                                  {!arquivada && temSaldo && caixinhas.some((x) => x.ativo !== false && x.id !== c.id) && <button onClick={() => abrirTransferencia(c)} className={`${menuItemCls} text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700`}>Transferir</button>}
+                                  {!arquivada && temSaldo && <button onClick={() => abrirTransferencia(c)} className={`${menuItemCls} text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700`}>Transferir</button>}
                                   {!arquivada && temSaldo && <button onClick={() => confirmarLiquidar(c)} className={`${menuItemCls} text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20`}>Liquidar saldo</button>}
                                   {!arquivada && <button onClick={() => confirmarArquivar(c)} className={`${menuItemCls} text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700`}>Arquivar</button>}
                                   {arquivada && <button onClick={() => reativarCaixinha(c)} className={`${menuItemCls} text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-900/20`}>Reativar</button>}
@@ -911,15 +923,38 @@ export default function InvestimentosPage() {
               </div>
               <form onSubmit={handleTransferir} className="p-6 space-y-5">
                 <div className="bg-gray-50 dark:bg-gray-900/40 p-4 rounded-xl border border-gray-100 dark:border-gray-700 text-xs font-bold text-gray-600 dark:text-gray-300 leading-relaxed">O dinheiro muda de caixinha sem gerar lançamento no Dashboard. O Patrimônio total não muda.</div>
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Para qual caixinha?</label>
-                  <select required value={transfDestinoId} onChange={(e) => setTransfDestinoId(e.target.value)} className="block w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 p-3 text-sm font-bold text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition">
-                    <option value="">Selecione...</option>
-                    {caixinhas.filter((x) => x.ativo !== false && x.id !== transfOrigem.id).map((x) => (
-                      <option key={x.id} value={x.id}>{x.nome} • {x.banco?.banco || "Cofre físico"} • {formatarMoeda(Number(x.saldo))}</option>
-                    ))}
-                  </select>
+                <div className="flex bg-gray-200 dark:bg-gray-900 p-1 rounded-xl gap-1">
+                  {(["existente", "nova"] as const).map((m) => (
+                    <button key={m} type="button" onClick={() => setTransfModo(m)} className={`flex-1 py-2 text-xs font-semibold rounded-lg transition ${transfModo === m ? "bg-white dark:bg-gray-700 text-blue-700 dark:text-blue-400 shadow-sm" : "text-gray-500 dark:text-gray-400"}`}>
+                      {m === "existente" ? "Caixinha existente" : "Caixinha nova"}
+                    </button>
+                  ))}
                 </div>
+                {transfModo === "existente" ? (
+                  <div>
+                    <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Para qual caixinha?</label>
+                    <select value={transfDestinoId} onChange={(e) => setTransfDestinoId(e.target.value)} className="block w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 p-3 text-sm font-bold text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition">
+                      <option value="">Selecione...</option>
+                      {caixinhas.filter((x) => x.ativo !== false && x.id !== transfOrigem.id).map((x) => (
+                        <option key={x.id} value={x.id}>{x.nome} • {x.banco?.banco || "Cofre físico"} • {formatarMoeda(Number(x.saldo))}</option>
+                      ))}
+                    </select>
+                  </div>
+                ) : (
+                  <>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Nome da nova caixinha</label>
+                      <input type="text" value={transfNomeNova} onChange={(e) => setTransfNomeNova(e.target.value)} placeholder="Ex: CDB 2028, Fundo X..." className="block w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 p-3 text-sm font-bold text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition" />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Onde este dinheiro vai ficar?</label>
+                      <select value={transfBancoNova} onChange={(e) => setTransfBancoNova(e.target.value)} className="block w-full rounded-xl border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-900 p-3 text-sm font-bold text-gray-900 dark:text-gray-100 focus:border-blue-500 focus:ring-4 focus:ring-blue-500/20 outline-none transition">
+                        {bancos.map((b) => <option key={b.id} value={b.id}>{b.banco} • {b.nome} • @{b.autor_nome}</option>)}
+                        <option value="dinheiro">Cofre físico</option>
+                      </select>
+                    </div>
+                  </>
+                )}
                 <div className="flex gap-4">
                   <div className="flex-[2]">
                     <label className="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Qual o valor? (R$)</label>
@@ -932,7 +967,7 @@ export default function InvestimentosPage() {
                   </div>
                 </div>
                 <button type="submit" disabled={isSubmitting} className="w-full py-4 rounded-xl text-white font-semibold tracking-wide transition shadow-md active:scale-[0.97] disabled:opacity-50 bg-blue-600 hover:bg-blue-700">
-                  {isSubmitting ? "Processando..." : "Confirmar transferência"}
+                  {isSubmitting ? "Processando..." : transfModo === "nova" ? "Criar caixinha e transferir" : "Confirmar transferência"}
                 </button>
               </form>
             </div>

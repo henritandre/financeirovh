@@ -286,3 +286,23 @@ export function movimentacoesDa(caixinhaId: string, historico: any[]) {
     .map((h) => ({ ...h, efeito: h.tipo === "resgate" ? -Number(h.valor) : Number(h.valor), noExtrato: !!h.transacao_id }))
     .reverse();
 }
+
+/** Cria a caixinha de destino e já transfere para ela (opção "Caixinha nova" da transferência). */
+export async function transferirParaNovaCaixinha(
+  origem: { id: string; nome: string; saldo: number | string },
+  nome: string,
+  bancoId: string,
+  valor: number,
+  data: string,
+  userId: string,
+  username: string
+) {
+  const { data: criada, error } = await supabase.from("caixinhas").insert([montarCaixinha(nome.trim(), bancoId, userId, username)]).select().single();
+  if (error) throw falha("Erro ao criar a caixinha: ", error);
+  try {
+    await transferirEntreCaixinhas(origem, { id: criada.id, nome: criada.nome, saldo: Number(criada.saldo) || 0 }, valor, data, userId);
+  } catch (e: any) {
+    throw new Error(`A caixinha "${criada.nome}" foi criada, mas a transferência falhou. ${e?.message || ""}`.trim());
+  }
+  return criada;
+}
