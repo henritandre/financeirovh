@@ -368,8 +368,27 @@ html.dark[data-paleta="grafite"] .nova-root { --nova-accent: oklch(55.4% 0.046 2
 .nova-busca, .nova-expansivel { display: grid; grid-template-rows: 0fr; opacity: 0; transition: grid-template-rows 260ms cubic-bezier(.2,.7,.3,1), opacity 200ms ease-out; }
 .nova-busca-aberta, .nova-expansivel-aberto { grid-template-rows: 1fr; opacity: 1; }
 .nova-busca-conteudo, .nova-expansivel-conteudo { min-height: 0; overflow: hidden; }
-.nova-busca-conteudo { padding: 2px 2px 0; }
-.nova-flip { will-change: transform; }
+.nova-busca-campo {
+  background: var(--nova-ink-hairline);
+  border: 1px solid transparent;
+  outline: none;
+  box-shadow: none;
+  transition: border-color 160ms ease-out, background-color 160ms ease-out;
+}
+.nova-root .nova-busca-campo:focus, .nova-root .nova-busca-campo:focus-visible {
+  outline: none;
+  border-radius: 12px;
+  box-shadow: none;
+  background: var(--nova-glass-1);
+  border-color: var(--nova-glass-border);
+}
+
+/* Flip do card de lançamentos: duas faces num rotor 3D. */
+.nova-flip-rotor { position: relative; transform-style: preserve-3d; }
+.nova-flip-face { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.nova-flip-verso { position: absolute; top: 0; left: 0; right: 0; transform: rotateY(180deg); }
+/* Durante o giro o vidro fica opaco: desfoque de fundo em 3D pisca e some no Chrome/Firefox. */
+.nova-flip-ativo .nova-flip-face > * { background: var(--nova-bg-elevated) !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 @media (prefers-reduced-motion: reduce) {
   .nova-busca, .nova-expansivel { transition: none; }
 }
