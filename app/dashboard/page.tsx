@@ -8,7 +8,8 @@ import { identidadeBanco } from "../nova/_lib/identidadeBanco";
 import { DetalheBancoClassico } from "./DetalheBancoClassico";
 import { FaturasClassico } from "./FaturasClassico";
 import { calcularFaturas } from "../../lib/faturas";
-import { filtrarAbertos, inicioDoMes, lerApenasAbertos } from "../../lib/parcelamentos";
+import { filtrarAbertos, lerApenasAbertos, lerOrdemDaSessao, ORDEM_PADRAO, ordenarParcelamentos, resumirGrupo, salvarOrdemNaSessao, type OrdemParcelamentos } from "../../lib/parcelamentos";
+import { OrdemParcelamentosClassico } from "./OrdemParcelamentosClassico";
 import { filtrarPorBusca } from "../../lib/buscaLancamentos";
 
 import { calcularSaldo, centavos } from "../../lib/saldo";
@@ -138,6 +139,13 @@ export default function DashboardPage() {
   const [buscaParcelamento, setBuscaParcelamento] = useState("");
   const [grupoExpandidoId, setGrupoExpandidoId] = useState<string | null>(null);
   const [parcelamentosApenasAbertos, setParcelamentosApenasAbertos] = useState(false);
+  // Ordem dos parcelamentos: vale só nesta sessão do navegador (zera no login).
+  const [ordemParcelamentos, setOrdemParcelamentos] = useState<OrdemParcelamentos>(ORDEM_PADRAO);
+  useEffect(() => {
+    const salva = lerOrdemDaSessao();
+    if (salva !== ORDEM_PADRAO) queueMicrotask(() => setOrdemParcelamentos(salva));
+  }, []);
+  const mudarOrdemParcelamentos = (o: OrdemParcelamentos) => { setOrdemParcelamentos(o); salvarOrdemNaSessao(o); };
   const [buscaLancamento, setBuscaLancamento] = useState("");
   const [buscaLancamentoAberta, setBuscaLancamentoAberta] = useState(false);
 
@@ -469,8 +477,7 @@ export default function DashboardPage() {
   })();
 
   // Parâmetro "Mostrar apenas parcelamentos em aberto" (mesma regra de lib/parcelamentos.ts).
-  const inicioMesAtual = inicioDoMes(new Date());
-  const gruposParcelamento = filtrarAbertos(gruposParcelamentoTodos.map((g) => ({ ...g, emAberto: g.itens.some((t: { data: string }) => t.data >= inicioMesAtual) })), parcelamentosApenasAbertos);
+  const gruposParcelamento = ordenarParcelamentos(filtrarAbertos(gruposParcelamentoTodos.map((g) => resumirGrupo(g)), parcelamentosApenasAbertos), ordemParcelamentos);
 
   const resumoFiltrado = transacoesFiltradas.reduce(
     (acc, t) => {
@@ -1301,7 +1308,10 @@ export default function DashboardPage() {
                 </button>
               </div>
               {abaExtrato === "parcelamentos" && (
-                <input type="text" value={buscaParcelamento} onChange={(e) => setBuscaParcelamento(e.target.value)} placeholder="Buscar por descrição..." className="w-full sm:w-64 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm font-bold text-gray-700 dark:text-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <input type="text" value={buscaParcelamento} onChange={(e) => setBuscaParcelamento(e.target.value)} placeholder="Buscar por descrição..." className="flex-1 sm:flex-none w-full sm:w-64 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 px-3 py-2 text-sm font-bold text-gray-700 dark:text-gray-200 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none transition" />
+                  <OrdemParcelamentosClassico ordem={ordemParcelamentos} aoMudar={mudarOrdemParcelamentos} />
+                </div>
               )}
               {abaExtrato === "extrato" && (
                 buscaLancamentoAberta ? (

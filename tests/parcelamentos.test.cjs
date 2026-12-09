@@ -69,3 +69,26 @@ test('parâmetro salvo como boolean ou string', () => {
   assert.equal(P.lerApenasAbertos(false), false);
   assert.equal(P.lerApenasAbertos(undefined), false);
 });
+
+test('ordenação por critério e direção', () => {
+  const grupos = JSON.parse(JSON.stringify(P.agruparParcelamentos(base, { hoje })));
+  const ids = (o) => P.ordenarParcelamentos(grupos, o).map((g) => g.descricaoBase).join(',');
+  assert.equal(ids({ criterio: 'recentes', direcao: 'desc' }), 'Sofá,Geladeira,Tênis');
+  assert.equal(ids({ criterio: 'valorTotal', direcao: 'desc' }), 'Sofá,Geladeira,Tênis'); // 3000 empata: mais recente antes
+  assert.equal(ids({ criterio: 'valorTotal', direcao: 'asc' }), 'Tênis,Sofá,Geladeira');
+  assert.equal(ids({ criterio: 'valorParcela', direcao: 'desc' }), 'Sofá,Geladeira,Tênis');
+  assert.equal(ids({ criterio: 'totalParcelas', direcao: 'desc' }), 'Geladeira,Sofá,Tênis');
+  assert.equal(ids({ criterio: 'restantes', direcao: 'desc' }), 'Geladeira,Sofá,Tênis');
+  assert.equal(ids({ criterio: 'proxima', direcao: 'asc' }), 'Sofá,Geladeira,Tênis'); // sofá 05/12, geladeira 15/12, tênis quitado no fim
+  assert.equal(ids({ criterio: 'proxima', direcao: 'desc' }), 'Geladeira,Sofá,Tênis');
+});
+
+test('clicar de novo inverte; critério novo usa a direção inicial', () => {
+  assert.deepEqual({ ...P.proximaOrdem({ criterio: 'valorTotal', direcao: 'desc' }, 'valorTotal') }, { criterio: 'valorTotal', direcao: 'asc' });
+  assert.deepEqual({ ...P.proximaOrdem({ criterio: 'valorTotal', direcao: 'asc' }, 'proxima') }, { criterio: 'proxima', direcao: 'asc' });
+});
+
+test('resumirGrupo completa o grupo do Clássico', () => {
+  const g = P.resumirGrupo({ itens: [{ data: '2026-11-15', valor: 10 }, { data: '2026-12-15', valor: 10 }, { data: '2027-01-15', valor: 12 }] }, hoje);
+  assert.equal(g.parcelasRestantes, 2); assert.equal(g.valorRestante, 22); assert.equal(g.proximaData, '2026-12-15'); assert.equal(g.emAberto, true);
+});
